@@ -202,7 +202,24 @@ def do_restore(conn, settings: Settings, job: dict) -> dict:
     return {"restored": str(original)}
 
 
-HANDLERS = {"grid": do_grid, "fix": do_fix, "preview": do_preview, "restore": do_restore}
+def do_recordings(conn, settings: Settings, job: dict) -> dict:
+    """Import new voice memos (duplicates skipped), then measure what is new."""
+    from djpipe.pipeline import recordings as recp
+
+    r = recp.import_folder(settings)
+    out = r.to_dict()
+    if job["params"].get("analyse", True):
+        out["analysed"] = recp.analyse_pending(settings, workers=2)
+    return out
+
+
+HANDLERS = {
+    "grid": do_grid,
+    "fix": do_fix,
+    "preview": do_preview,
+    "restore": do_restore,
+    "recordings": do_recordings,
+}
 
 
 # ---------------------------------------------------------------- loop

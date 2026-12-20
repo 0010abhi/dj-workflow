@@ -61,6 +61,18 @@ export const productionApi = {
   audioUrl: (path: string) => `/api/production/audio?path=${encodeURIComponent(path)}`,
 }
 
+export type Recording = components['schemas']['Recording']
+export type RecordingPatch = components['schemas']['RecordingPatch']
+export type RecCopy = components['schemas']['RecCopy']
+export const recordingsApi = {
+  list: () => req<Recording[]>('/api/recordings'),
+  patch: (id: number, body: RecordingPatch) =>
+    req<Recording>(`/api/recordings/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  copies: (id: number) => req<RecCopy[]>(`/api/recordings/${id}/copies`),
+  import: () => req<Job>('/api/recordings/import', { method: 'POST', body: JSON.stringify({ analyse: true }) }),
+  audioUrl: (id: number) => `/api/recordings/${id}/audio`,
+}
+
 export type Job = components['schemas']['Job']
 export type GridState = components['schemas']['GridState']
 export type FixIn = components['schemas']['FixIn']

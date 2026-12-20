@@ -26,6 +26,8 @@ mik_app = typer.Typer(
     help="Mixed In Key: what's analysed, what isn't, read results back.", no_args_is_help=True
 )
 app.add_typer(mik_app, name="mik")
+rec_app = typer.Typer(help="Your own recordings (voice memos): import once each, check quality.")
+app.add_typer(rec_app, name="recordings")
 
 
 @mik_app.callback()
@@ -675,3 +677,64 @@ def llm_test(
 
 if __name__ == "__main__":
     app()
+
+
+@rec_app.command("import")
+def recordings_import(
+    source: Annotated[
+        Path | None,
+        typer.Option("--from", help="Folder to import (default: 08_Recordings/Voice Memos)."),
+    ] = None,
+    analyse: Annotated[bool, typer.Option(help="Measure the new recordings afterwards.")] = True,
+    config: ConfigOpt = None,
+) -> None:
+    """Copy new voice memos into 08_Recordings/Library, one copy each. Safe to re-run:
+    files already imported, re-encoded copies and older edits are skipped (and remembered)."""
+    from djpipe.pipeline import recordings as recp
+
+    settings = load_config(config)
+    with Progress(TextColumn("[bold]{task.description}"), BarColumn(), MofNCompleteColumn(),
+                  console=console) as bar:  # fmt: skip
+        task = bar.add_task("import", total=None)
+        r = recp.import_folder(
+            settings, source, lambda d, n: bar.update(task, completed=d, total=n)
+        )
+    console.print(
+        f"new: [bold green]{len(r.new)}[/]  updated (edited in Voice Memos): {len(r.updated)}  "
+        f"already in library: {r.already}  copies skipped: [bold]{len(r.copies)}[/]  "
+        f"errors: [bold red]{len(r.errors)}[/]"
+    )
+    for p, why in r.copies[:20]:
+        console.print(f"[dim]copy[/] {p.name}: {why.replace('_', ' ')}")
+    for p, err in r.errors[:20]:
+        console.print(f"[red]error[/] {p.name}: {err}")
+    if analyse:
+        recordings_analyse(force=False, config=config)
+
+
+@rec_app.command("analyse")
+def recordings_analyse(
+    force: Annotated[bool, typer.Option("--force", help="Measure everything again.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Measure recordings: clipping, background noise, hum, rumble, level, key and tempo."""
+    from djpipe.library import recordings as rec
+    from djpipe.library import store
+    from djpipe.pipeline import recordings as recp
+
+    settings = load_config(config)
+    with Progress(TextColumn("[bold]{task.description}"), BarColumn(), MofNCompleteColumn(),
+                  console=console) as bar:  # fmt: skip
+        task = bar.add_task("analyse", total=None)
+        n = recp.analyse_pending(
+            settings, force, lambda d, t: bar.update(task, completed=d, total=t)
+        )
+    conn = store.connect(PipelinePaths(settings.root).catalog_db)
+    items = rec.items(conn)
+    conn.close()
+    counts: dict[str, int] = {}
+    for it in items:
+        v = (it["assessment"] or {}).get("verdict", "unknown")
+        counts[v] = counts.get(v, 0) + 1
+    console.print(f"measured {n}. Library: {len(items)} recordings  " + "  ".join(
+        f"{rec.VERDICT_LABEL[k]}: [bold]{v}[/]" for k, v in sorted(counts.items())))  # fmt: skip

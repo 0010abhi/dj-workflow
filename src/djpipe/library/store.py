@@ -11,6 +11,7 @@ Tag model mirrors what Rekordbox can carry, so the export is a mapping, not a mi
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import sqlite3
@@ -110,8 +111,12 @@ class NotFound(KeyError):
 
 def connect(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, check_same_thread=False)
+    # several processes share the catalogue (API, worker, CLI runs): wait for a lock rather
+    # than fail, and use WAL so readers never block the writer
+    conn = sqlite3.connect(db_path, check_same_thread=False, timeout=30)
     conn.row_factory = sqlite3.Row
+    with contextlib.suppress(sqlite3.OperationalError):  # someone else may hold it right now
+        conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA foreign_keys = ON")
     if conn.execute("SELECT 1 FROM sqlite_master WHERE name='lib_tracks'").fetchone():
         cols = {r[1] for r in conn.execute("PRAGMA table_info(lib_tracks)")}

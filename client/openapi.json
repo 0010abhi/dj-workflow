@@ -341,6 +341,213 @@
     }
    }
   },
+  "/api/recordings": {
+   "get": {
+    "tags": [
+     "recordings"
+    ],
+    "summary": "Recordings",
+    "description": "Your recordings, newest first, each with its quality verdict.",
+    "operationId": "recordings_api_recordings_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Recording"
+         },
+         "type": "array",
+         "title": "Response Recordings Api Recordings Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/recordings/{item_id}": {
+   "patch": {
+    "tags": [
+     "recordings"
+    ],
+    "summary": "Patch Recording",
+    "operationId": "patch_recording_api_recordings__item_id__patch",
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecordingPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Recording"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/recordings/{item_id}/copies": {
+   "get": {
+    "tags": [
+     "recordings"
+    ],
+    "summary": "Recording Copies",
+    "description": "Files that were not imported again because they are this recording.",
+    "operationId": "recording_copies_api_recordings__item_id__copies_get",
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RecCopy"
+         },
+         "title": "Response Recording Copies Api Recordings  Item Id  Copies Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/recordings/{item_id}/audio": {
+   "get": {
+    "tags": [
+     "recordings"
+    ],
+    "summary": "Recording Audio",
+    "operationId": "recording_audio_api_recordings__item_id__audio_get",
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/recordings/import": {
+   "post": {
+    "tags": [
+     "recordings"
+    ],
+    "summary": "Import Recordings",
+    "description": "Import new memos from 08_Recordings/Voice Memos (worker job); duplicates skipped.",
+    "operationId": "import_recordings_api_recordings_import_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecordingsImportIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/tracks/{track_id}/keep": {
    "post": {
     "tags": [
@@ -1708,7 +1915,8 @@
        "grid",
        "fix",
        "preview",
-       "restore"
+       "restore",
+       "recordings"
       ],
       "title": "Kind"
      },
@@ -2252,6 +2460,367 @@
      "set_cap"
     ],
     "title": "QualityIssue"
+   },
+   "RecAssessment": {
+    "properties": {
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "ready",
+       "cleanup",
+       "idea",
+       "unknown"
+      ],
+      "title": "Verdict"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/RecIssue"
+      },
+      "type": "array",
+      "title": "Issues"
+     }
+    },
+    "type": "object",
+    "required": [
+     "verdict",
+     "label",
+     "summary",
+     "issues"
+    ],
+    "title": "RecAssessment"
+   },
+   "RecCopy": {
+    "properties": {
+     "source_path": {
+      "type": "string",
+      "title": "Source Path"
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "same_file",
+       "same_audio",
+       "older_edit"
+      ],
+      "title": "Reason"
+     },
+     "seen_at": {
+      "type": "number",
+      "title": "Seen At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source_path",
+     "reason",
+     "seen_at"
+    ],
+    "title": "RecCopy"
+   },
+   "RecIssue": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "bad",
+       "warn",
+       "info"
+      ],
+      "title": "Severity"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "fix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fix"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "severity",
+     "message"
+    ],
+    "title": "RecIssue"
+   },
+   "Recording": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "uid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "Voice Memos' id; the same when you edit the memo there"
+     },
+     "hash": {
+      "type": "string",
+      "title": "Hash"
+     },
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recorded At"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "idea",
+         "singing",
+         "guitar",
+         "instrument",
+         "sample",
+         "speech",
+         "other"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "imported_at": {
+      "type": "number",
+      "title": "Imported At"
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated At"
+     },
+     "analysed_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Analysed At"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "copies": {
+      "type": "integer",
+      "title": "Copies",
+      "description": "Files seen in imports and not added again (duplicates)"
+     },
+     "measurements": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measurements"
+     },
+     "assessment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecAssessment"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "uid",
+     "hash",
+     "path",
+     "filename",
+     "recorded_at",
+     "duration",
+     "title",
+     "kind",
+     "notes",
+     "source",
+     "imported_at",
+     "updated_at",
+     "analysed_at",
+     "error",
+     "copies",
+     "measurements",
+     "assessment"
+    ],
+    "title": "Recording",
+    "description": "One of your own recordings (a voice memo), imported once."
+   },
+   "RecordingPatch": {
+    "properties": {
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "idea",
+         "singing",
+         "guitar",
+         "instrument",
+         "sample",
+         "speech",
+         "other"
+        ]
+       },
+       {
+        "type": "string",
+        "const": ""
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "title": "RecordingPatch"
+   },
+   "RecordingsImportIn": {
+    "properties": {
+     "analyse": {
+      "type": "boolean",
+      "title": "Analyse",
+      "default": true
+     }
+    },
+    "type": "object",
+    "title": "RecordingsImportIn"
    },
    "SyncResult": {
     "properties": {

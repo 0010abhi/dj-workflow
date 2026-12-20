@@ -315,3 +315,53 @@ AIFF tracks play in the browser through a cached FLAC proxy (`.djpipe/proxies/`)
 6. **Archive** shows the original with the reason. Try **Restore original**, and **Delete for good…** (it asks twice).
 7. **📖** (top left) opens the knowledge book. A "📖 Why does this matter?" link under an issue on the Quality tab opens the right article.
 8. With `mik: enabled: false` in djpipe.yaml, the Energy column, filters and MIK panels disappear, and `djpipe mik …` steps aside.
+
+## Recordings (voice memos)
+
+Your own takes live in `08_Recordings/`, apart from the DJ library:
+- `Voice Memos/` is the drop folder. It is only ever read.
+- `Library/<year>/<date time> <hash>.m4a` holds one copy of each recording.
+
+### Getting memos in
+macOS blocks apps from reading the Voice Memos folder, but Finder can:
+1. Press ⇧⌘G in Finder and go to `~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings`.
+2. Press ⌘A and ⌥-drag everything, including `CloudRecordings.db*`, into `08_Recordings/Voice Memos`.
+3. Run `djpipe recordings import`, or press **Import new memos** in the app (a worker job).
+
+Re-copying and re-importing is always safe:
+
+| Case | Detected by | Result |
+|---|---|---|
+| Same file again / Finder "Keep both" `x 2.m4a` | sha256 | `already` |
+| Shared/converted copy of a take | chromaprint ≥ 0.88 and length ±1 s (memos ≥ 6 s) | `copies` (`same_audio`) |
+| Memo edited in Voice Memos | same `ZUNIQUEID`, newer mtime | `updated`; the old audio goes to `07_Archive/<date>/08_Recordings/…` |
+| An old version arriving late | same id, older mtime | `copies` (`older_edit`) |
+| 0-byte / tiny file (still in iCloud) | ffprobe can't read it | error, not imported; it imports once it has been downloaded and copied again |
+
+Memo titles are stored encrypted in `CloudRecordings.db`, so recordings are named by date. Rename them and set their kind in the app.
+
+### Quality
+`djpipe recordings analyse [--force]`, in `audio/recording.py`, measures:
+- **Clipping:** runs at full scale.
+- **Background vs. performance:** the 5th vs 95th percentile of 50 ms RMS.
+- **Hum:** 50/60 Hz harmonics against their neighbours, measured in the quiet parts.
+- **Rumble:** energy below 60 Hz.
+- **Top end, LUFS / true peak, silence at the start and end.**
+- **Key, tempo and a type guess:** from the busiest 2 minutes.
+
+Files are decoded in their own channel layout. Mono→stereo in ffmpeg is 3 dB down and would hide clipping. Long memos are read 5 minutes at a time.
+
+The verdict comes from `library/recordings.assess`:
+- **Usable as-is**
+- **Usable after cleanup:** noise SNR < 28 dB, hum, rumble, or too quiet.
+- **Idea only:** clipped, or SNR < 15 dB.
+
+### API
+`GET /api/recordings` · `PATCH /api/recordings/{id}` `{title, kind, notes}` · `GET /api/recordings/{id}/audio` · `GET /api/recordings/{id}/copies` · `POST /api/recordings/import` → job `recordings`.
+
+### Checklist
+1. Open 🎙 **Recordings** and check the counts per verdict.
+2. Play a memo, give it a name (Enter saves it), and set its kind.
+3. Expand a memo to see its problems and fixes, measurements and notes.
+4. Copy the Voice Memos folder in again and press **Import**: you should see `0 new`.
+5. 📖 *Your recordings* explains the verdicts and how to record better takes.

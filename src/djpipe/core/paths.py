@@ -55,6 +55,25 @@ class PipelinePaths:
         return self.root / "06_Production"
 
     @property
+    def recordings(self) -> Path:
+        """Your own recordings (voice memos: ideas, singing, acoustic takes)."""
+        return self.root / "08_Recordings"
+
+    @property
+    def recordings_inbox(self) -> Path:
+        """Drop folder: copy the Voice Memos 'Recordings' folder here, as often as you like."""
+        return self.recordings / "Voice Memos"
+
+    @property
+    def recordings_library(self) -> Path:
+        """One copy of each recording, renamed by date; filled by `djpipe recordings import`."""
+        return self.recordings / "Library"
+
+    @property
+    def archive(self) -> Path:
+        return self.root / "07_Archive"
+
+    @property
     def duplicates_archive(self) -> Path:
         # Not in the PRD tree; PRD says "archive duplicates" without naming a folder.
         return self.root / "99_Duplicates_Archive"
@@ -87,6 +106,9 @@ class PipelinePaths:
             self.quarantine,
             self.exports,
             self.production,
+            self.recordings,
+            self.recordings_inbox,
+            self.recordings_library,
             self.duplicates_archive,
             self.templates,
             self.state_dir,

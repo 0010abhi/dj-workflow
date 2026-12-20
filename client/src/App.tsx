@@ -6,6 +6,7 @@ import { GridEditor } from './components/GridEditor'
 import { KnowledgeBase, useIssueArticles } from './components/KnowledgeBase'
 import { GroupList, type Group } from './components/GroupList'
 import { ProductionView } from './components/ProductionView'
+import { RecordingsView } from './components/RecordingsView'
 import { Player } from './components/Player'
 import { ENERGY_BANDS, Sidebar, type Filter, type View } from './components/Sidebar'
 import { Timeline } from './components/Timeline'
@@ -148,6 +149,7 @@ export default function App() {
       variants: variantGroups.length,
       acapellas: acapellas.length,
       production: 0,
+      recordings: 0,
       archive: 0,
       kb: 0,
       recent: unique.filter((t) => t.added_at >= recentCutoff).length,
@@ -271,7 +273,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || view === 'activity' || view === 'production' || view === 'kb' || view === 'archive' || editing != null) return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || view === 'activity' || view === 'production' || view === 'recordings' || view === 'kb' || view === 'archive' || editing != null) return
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return
       const i = visible.findIndex((t) => t.id === focusId)
       if (e.key === 'Enter') {
@@ -313,6 +315,7 @@ export default function App() {
                   variants: 'Variants',
                   acapellas: 'Acapellas',
                   production: 'Production',
+                  recordings: 'Recordings',
                   archive: 'Archive',
                   kb: 'Knowledge book',
                   recent: 'Recently Added',
@@ -367,6 +370,8 @@ export default function App() {
                     ? `${variantGroups.length} songs you have in more than one version`
                     : view === 'production'
                       ? 'Projects, samples and notes for producing'
+                      : view === 'recordings'
+                        ? 'Your voice memos: ideas, singing, acoustic takes'
                     : `${visible.length} of ${unique.length} unique tracks` +
                       (filter.kind === 'folder' ? ' (folder view includes duplicates)' : '')}
               {filter.kind === 'folder' && <span className="crumb"> · {filter.path}</span>}
@@ -420,6 +425,8 @@ export default function App() {
           />
         ) : view === 'production' ? (
           <ProductionView query={query} onError={onError} />
+        ) : view === 'recordings' ? (
+          <RecordingsView query={query} onError={onError} onOpenKb={openKb} />
         ) : view === 'duplicates' || view === 'variants' ? (
           <GroupList
             mode={view}

@@ -21,7 +21,10 @@ CREATE TABLE IF NOT EXISTS lib_grid (
     track_id    INTEGER PRIMARY KEY REFERENCES lib_tracks(id) ON DELETE CASCADE,
     file_size   INTEGER,
     analysed_at REAL NOT NULL,
-    data        TEXT NOT NULL         -- JSON from audio.gridmap.analyse
+    data        TEXT NOT NULL,        -- JSON from audio.gridmap.analyse (with waveforms)
+    verdict     TEXT,                 -- copied out of data so the library list stays fast
+    bpm         REAL,
+    wander_ms   REAL
 );
 CREATE TABLE IF NOT EXISTS lib_grid_user (
     track_id    INTEGER PRIMARY KEY REFERENCES lib_tracks(id) ON DELETE CASCADE,
@@ -46,14 +49,36 @@ CREATE TABLE IF NOT EXISTS lib_archive (
 
 def ensure(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(lib_grid)")}
+    if "verdict" not in cols:  # grids saved before the summary columns existed
+        for col, typ in (("verdict", "TEXT"), ("bpm", "REAL"), ("wander_ms", "REAL")):
+            conn.execute(f"ALTER TABLE lib_grid ADD COLUMN {col} {typ}")
+        conn.execute(
+            "UPDATE lib_grid SET verdict = json_extract(data, '$.verdict'), "
+            "bpm = json_extract(data, '$.bpm'), wander_ms = json_extract(data, '$.wander_ms')"
+        )
+        conn.commit()
+    # covering index: the library list reads these without touching the big data column
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_grid_summary ON lib_grid(track_id, verdict, bpm, wander_ms)"
+    )
 
 
 # ---------------------------------------------------------------- grid
 def save_grid(conn: sqlite3.Connection, track_id: int, file_size: int | None, data: dict) -> None:
     ensure(conn)
     conn.execute(
-        "INSERT OR REPLACE INTO lib_grid(track_id, file_size, analysed_at, data) VALUES (?,?,?,?)",
-        (track_id, file_size, time.time(), json.dumps(data)),
+        "INSERT OR REPLACE INTO lib_grid(track_id, file_size, analysed_at, data, verdict, bpm, "
+        "wander_ms) VALUES (?,?,?,?,?,?,?)",
+        (
+            track_id,
+            file_size,
+            time.time(),
+            json.dumps(data),
+            data.get("verdict"),
+            data.get("bpm"),
+            data.get("wander_ms"),
+        ),  # fmt: skip
     )
     conn.commit()
 
@@ -124,10 +149,10 @@ def grid_summaries(conn: sqlite3.Connection) -> dict[int, dict]:
     """Small per-track grid facts for the library table: {id: {verdict, bpm, edited}}."""
     ensure(conn)
     out: dict[int, dict] = {}
-    for tid, data in conn.execute("SELECT track_id, data FROM lib_grid"):
-        d = json.loads(data)
-        out[tid] = {"verdict": d.get("verdict"), "bpm": d.get("bpm"), "edited": False,
-                    "wander_ms": d.get("wander_ms")}  # fmt: skip
+    # summary columns: never read the waveforms (~110 KB a track) just for 3 fields
+    rows = conn.execute("SELECT track_id, verdict, bpm, wander_ms FROM lib_grid")
+    for tid, verdict, bpm, wander in rows:
+        out[tid] = {"verdict": verdict, "bpm": bpm, "edited": False, "wander_ms": wander}
     for (tid,) in conn.execute("SELECT track_id FROM lib_grid_user"):
         out.setdefault(tid, {"verdict": None, "bpm": None, "wander_ms": None})["edited"] = True
     return out

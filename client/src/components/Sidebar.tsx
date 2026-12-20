@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FolderNode } from '../lib/tree'
 import { COLOR_HEX } from '../lib/format'
 
-export type View = 'all' | 'duplicates' | 'variants' | 'acapellas' | 'production' | 'archive' | 'kb' | 'recent' | 'untagged' | 'activity'
+export type View = 'all' | 'duplicates' | 'variants' | 'acapellas' | 'production' | 'recordings' | 'archive' | 'kb' | 'recent' | 'untagged' | 'activity'
 export type Filter =
   | { kind: 'none' }
   | { kind: 'folder'; path: string }
@@ -57,6 +57,7 @@ const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'variants', label: 'Variants', icon: '⑂' },
   { id: 'acapellas', label: 'Acapellas', icon: '🎤' },
   { id: 'production', label: 'Production', icon: '◆' },
+  { id: 'recordings', label: 'Recordings', icon: '🎙' },
   { id: 'archive', label: 'Archive', icon: '🗄' },
   { id: 'recent', label: 'Recently Added', icon: '◷' },
   { id: 'untagged', label: 'Untagged', icon: '◌' },
@@ -93,7 +94,7 @@ export function Sidebar(p: Props) {
           >
             <span className="nav-icon">{v.icon}</span>
             <span className="nav-label">{v.label}</span>
-            {!['activity', 'production', 'archive', 'kb'].includes(v.id) && <span className="nav-count">{p.counts[v.id]}</span>}
+            {!['activity', 'production', 'recordings', 'archive', 'kb'].includes(v.id) && <span className="nav-count">{p.counts[v.id]}</span>}
           </button>
         ))}
       </Section>

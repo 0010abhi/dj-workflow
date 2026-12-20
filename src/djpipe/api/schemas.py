@@ -216,11 +216,67 @@ class Features(BaseModel):
     mik: bool = Field(description="Mixed In Key enabled (mik.enabled in djpipe.yaml)")
 
 
+class RecIssue(BaseModel):
+    code: str
+    severity: Literal["bad", "warn", "info"]
+    message: str
+    fix: str | None = None
+
+
+class RecAssessment(BaseModel):
+    verdict: Literal["ready", "cleanup", "idea", "unknown"]
+    label: str
+    summary: str
+    issues: list[RecIssue]
+
+
+RecKind = Literal["idea", "singing", "guitar", "instrument", "sample", "speech", "other"]
+
+
+class Recording(BaseModel):
+    """One of your own recordings (a voice memo), imported once."""
+
+    id: int
+    uid: str | None = Field(description="Voice Memos' id; the same when you edit the memo there")
+    hash: str
+    path: str
+    filename: str
+    recorded_at: str | None
+    duration: float | None
+    title: str | None
+    kind: RecKind | None
+    notes: str | None
+    source: str | None
+    imported_at: float
+    updated_at: float | None
+    analysed_at: float | None
+    error: str | None
+    copies: int = Field(description="Files seen in imports and not added again (duplicates)")
+    measurements: dict[str, Any] | None
+    assessment: RecAssessment | None
+
+
+class RecordingPatch(BaseModel):
+    title: str | None = None
+    kind: RecKind | Literal[""] | None = None
+    notes: str | None = None
+
+
+class RecCopy(BaseModel):
+    source_path: str
+    reason: Literal["same_file", "same_audio", "older_edit"]
+    seen_at: float
+
+
+class RecordingsImportIn(BaseModel):
+    analyse: bool = True
+
+
 class Job(BaseModel):
     """Work done by the worker process (the API only queues it)."""
 
     id: int
-    kind: Literal["grid", "fix", "preview", "restore"]
+    kind: Literal["grid", "fix", "preview", "restore", "recordings"]
     track_id: int | None
     params: dict[str, Any]
     status: Literal["queued", "running", "done", "error"]

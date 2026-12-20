@@ -29,6 +29,10 @@ from djpipe.api.schemas import (
     Library,
     MikImportResult,
     ProductionItem,
+    RecCopy,
+    Recording,
+    RecordingPatch,
+    RecordingsImportIn,
     SyncResult,
     TagIn,
     Track,
@@ -37,6 +41,7 @@ from djpipe.api.schemas import (
 from djpipe.core.config import Settings, load_config
 from djpipe.core.paths import PipelinePaths
 from djpipe.library import edits, fixes, jobs, kb, production, store
+from djpipe.library import recordings as rec
 
 mimetypes.add_type("audio/aiff", ".aif")
 mimetypes.add_type("audio/aiff", ".aiff")
@@ -134,6 +139,38 @@ def create_app(
             return FileResponse(production.resolve(settings, path))
         except FileNotFoundError:
             raise HTTPException(404, "not found") from None
+
+    # ------------------------------------------------------------ recordings (voice memos)
+    @app.get("/api/recordings", response_model=list[Recording], tags=["recordings"])
+    def recordings(conn: Conn):
+        """Your recordings, newest first, each with its quality verdict."""
+        return rec.items(conn)
+
+    @app.patch("/api/recordings/{item_id}", response_model=Recording, tags=["recordings"])
+    def patch_recording(item_id: int, body: RecordingPatch, conn: Conn):
+        try:
+            return rec.update(conn, item_id, body.model_dump(exclude_unset=True))
+        except KeyError:
+            raise HTTPException(404, "not found") from None
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+
+    @app.get("/api/recordings/{item_id}/copies", response_model=list[RecCopy], tags=["recordings"])
+    def recording_copies(item_id: int, conn: Conn):
+        """Files that were not imported again because they are this recording."""
+        return rec.copies(conn, item_id)
+
+    @app.get("/api/recordings/{item_id}/audio", tags=["recordings"])
+    def recording_audio(item_id: int, conn: Conn):
+        try:
+            return FileResponse(rec.audio_path(conn, item_id))
+        except KeyError:
+            raise HTTPException(404, "not found") from None
+
+    @app.post("/api/recordings/import", response_model=Job, tags=["recordings"])
+    def import_recordings(body: RecordingsImportIn, conn: Conn):
+        """Import new memos from 08_Recordings/Voice Memos (worker job); duplicates skipped."""
+        return jobs.enqueue(conn, "recordings", None, body.model_dump())
 
     @app.post("/api/tracks/{track_id}/keep", response_model=Library, tags=["tracks"])
     def keep(track_id: int, conn: Conn):

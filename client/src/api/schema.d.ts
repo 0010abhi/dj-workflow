@@ -143,6 +143,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recordings
+         * @description Your recordings, newest first, each with its quality verdict.
+         */
+        get: operations["recordings_api_recordings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recordings/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Recording */
+        patch: operations["patch_recording_api_recordings__item_id__patch"];
+        trace?: never;
+    };
+    "/api/recordings/{item_id}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recording Copies
+         * @description Files that were not imported again because they are this recording.
+         */
+        get: operations["recording_copies_api_recordings__item_id__copies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recordings/{item_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Audio */
+        get: operations["recording_audio_api_recordings__item_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recordings/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Recordings
+         * @description Import new memos from 08_Recordings/Voice Memos (worker job); duplicates skipped.
+         */
+        post: operations["import_recordings_api_recordings_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tracks/{track_id}/keep": {
         parameters: {
             query?: never;
@@ -672,7 +766,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "grid" | "fix" | "preview" | "restore";
+            kind: "grid" | "fix" | "preview" | "restore" | "recordings";
             /** Track Id */
             track_id: number | null;
             /** Params */
@@ -907,6 +1001,112 @@ export interface components {
              * @enum {string}
              */
             set_cap: "A" | "B" | "C" | "D";
+        };
+        /** RecAssessment */
+        RecAssessment: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "ready" | "cleanup" | "idea" | "unknown";
+            /** Label */
+            label: string;
+            /** Summary */
+            summary: string;
+            /** Issues */
+            issues: components["schemas"]["RecIssue"][];
+        };
+        /** RecCopy */
+        RecCopy: {
+            /** Source Path */
+            source_path: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "same_file" | "same_audio" | "older_edit";
+            /** Seen At */
+            seen_at: number;
+        };
+        /** RecIssue */
+        RecIssue: {
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "bad" | "warn" | "info";
+            /** Message */
+            message: string;
+            /** Fix */
+            fix?: string | null;
+        };
+        /**
+         * Recording
+         * @description One of your own recordings (a voice memo), imported once.
+         */
+        Recording: {
+            /** Id */
+            id: number;
+            /**
+             * Uid
+             * @description Voice Memos' id; the same when you edit the memo there
+             */
+            uid: string | null;
+            /** Hash */
+            hash: string;
+            /** Path */
+            path: string;
+            /** Filename */
+            filename: string;
+            /** Recorded At */
+            recorded_at: string | null;
+            /** Duration */
+            duration: number | null;
+            /** Title */
+            title: string | null;
+            /** Kind */
+            kind: ("idea" | "singing" | "guitar" | "instrument" | "sample" | "speech" | "other") | null;
+            /** Notes */
+            notes: string | null;
+            /** Source */
+            source: string | null;
+            /** Imported At */
+            imported_at: number;
+            /** Updated At */
+            updated_at: number | null;
+            /** Analysed At */
+            analysed_at: number | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Copies
+             * @description Files seen in imports and not added again (duplicates)
+             */
+            copies: number;
+            /** Measurements */
+            measurements: {
+                [key: string]: unknown;
+            } | null;
+            assessment: components["schemas"]["RecAssessment"] | null;
+        };
+        /** RecordingPatch */
+        RecordingPatch: {
+            /** Title */
+            title?: string | null;
+            /** Kind */
+            kind?: ("idea" | "singing" | "guitar" | "instrument" | "sample" | "speech" | "other") | "" | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** RecordingsImportIn */
+        RecordingsImportIn: {
+            /**
+             * Analyse
+             * @default true
+             */
+            analyse: boolean;
         };
         /** SyncResult */
         SyncResult: {
@@ -1341,6 +1541,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recordings_api_recordings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recording"][];
+                };
+            };
+        };
+    };
+    patch_recording_api_recordings__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recording"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recording_copies_api_recordings__item_id__copies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecCopy"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recording_audio_api_recordings__item_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_recordings_api_recordings_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingsImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
                 };
             };
             /** @description Validation Error */
