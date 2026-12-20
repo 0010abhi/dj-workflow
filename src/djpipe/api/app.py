@@ -20,6 +20,8 @@ from djpipe.api.schemas import (
     ArchiveEntry,
     BulkResult,
     BulkTagIn,
+    CrateIn,
+    Crates,
     Event,
     FixIn,
     GridIn,
@@ -40,7 +42,7 @@ from djpipe.api.schemas import (
 )
 from djpipe.core.config import Settings, load_config
 from djpipe.core.paths import PipelinePaths
-from djpipe.library import edits, fixes, jobs, kb, production, store
+from djpipe.library import categories, edits, fixes, jobs, kb, production, store
 from djpipe.library import recordings as rec
 
 mimetypes.add_type("audio/aiff", ".aif")
@@ -116,6 +118,29 @@ def create_app(
     def patch_track(track_id: int, body: TrackPatch, conn: Conn):
         """Edit fields; every change is written to the track's activity trail."""
         return call(store.update_track, conn, track_id, body.model_dump(exclude_unset=True))
+
+    # ------------------------------------------------------------ crates
+    @app.get("/api/crates", response_model=Crates, tags=["crates"])
+    def crate_counts(conn: Conn):
+        """The crate tree (labels) and how many tracks sit in each crate."""
+        return {"taxonomy": categories.taxonomy(), "counts": categories.summary(conn)}
+
+    @app.put("/api/tracks/{track_id}/crate", response_model=Track, tags=["crates"])
+    def set_crate(track_id: int, body: CrateIn, conn: Conn):
+        """Your call: kept as-is by every later `djpipe crates` run."""
+        call(lambda: categories.set_crate(conn, track_id, **body.model_dump()))
+        return call(store.get_track, conn, track_id, settings.grading)
+
+    @app.delete("/api/tracks/{track_id}/crate", response_model=Track, tags=["crates"])
+    def clear_crate(track_id: int, conn: Conn):
+        """Hand the track back to the automatic sorter (applies on the next sort)."""
+        categories.clear_user_crate(conn, track_id)
+        return call(store.get_track, conn, track_id, settings.grading)
+
+    @app.post("/api/crates/sort", response_model=Job, tags=["crates"])
+    def sort_crates(conn: Conn):
+        """Queue a sort: measure the sound of new tracks, then re-sort everything not set by you."""
+        return jobs.enqueue(conn, "crates", None)
 
     @app.post("/api/tracks/{track_id}/tags", response_model=Track, tags=["tags"])
     def add_tag(track_id: int, body: TagIn, conn: Conn):

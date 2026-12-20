@@ -85,6 +85,70 @@ export interface paths {
         patch: operations["patch_track_api_tracks__track_id__patch"];
         trace?: never;
     };
+    "/api/crates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Crate Counts
+         * @description The crate tree (labels) and how many tracks sit in each crate.
+         */
+        get: operations["crate_counts_api_crates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracks/{track_id}/crate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Crate
+         * @description Your call: kept as-is by every later `djpipe crates` run.
+         */
+        put: operations["set_crate_api_tracks__track_id__crate_put"];
+        post?: never;
+        /**
+         * Clear Crate
+         * @description Hand the track back to the automatic sorter (applies on the next sort).
+         */
+        delete: operations["clear_crate_api_tracks__track_id__crate_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/crates/sort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sort Crates
+         * @description Queue a sort: measure the sound of new tracks, then re-sort everything not set by you.
+         */
+        post: operations["sort_crates_api_crates_sort_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tracks/{track_id}/tags": {
         parameters: {
             query?: never;
@@ -634,6 +698,94 @@ export interface components {
              */
             action: "add" | "remove";
         };
+        /**
+         * Crate
+         * @description Club Pop > language > Remix/Original; House/Techno > slot > style; Trance/Other > style.
+         */
+        Crate: {
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "club_pop" | "house" | "techno" | "trance" | "other" | "unsorted";
+            /** Slot */
+            slot?: ("sundowner" | "early_night" | "peak_time") | null;
+            /** Style */
+            style?: string | null;
+            /** Style Label */
+            style_label?: string | null;
+            /** Language */
+            language?: ("bollywood" | "hindi" | "punjabi" | "english") | null;
+            /** Version */
+            version?: ("remix" | "original") | null;
+            /**
+             * Energy
+             * @description 1-10
+             */
+            energy?: number | null;
+            /** Energy Src */
+            energy_src?: ("mik" | "sound") | null;
+            /**
+             * Confidence
+             * @description 0-1; under 0.5 is a guess worth checking
+             */
+            confidence: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "auto" | "user";
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /** Updated At */
+            updated_at: number;
+        };
+        /** CrateCount */
+        CrateCount: {
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "club_pop" | "house" | "techno" | "trance" | "other" | "unsorted";
+            /** Slot */
+            slot?: string | null;
+            /** Style */
+            style?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Version */
+            version?: string | null;
+            /** Count */
+            count: number;
+        };
+        /** CrateIn */
+        CrateIn: {
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "club_pop" | "house" | "techno" | "trance" | "other" | "unsorted";
+            /** Slot */
+            slot?: ("sundowner" | "early_night" | "peak_time") | null;
+            /** Style */
+            style?: string | null;
+            /** Language */
+            language?: ("bollywood" | "hindi" | "punjabi" | "english") | null;
+            /** Version */
+            version?: ("remix" | "original") | null;
+        };
+        /** Crates */
+        Crates: {
+            /** Taxonomy */
+            taxonomy: {
+                [key: string]: unknown;
+            };
+            /** Counts */
+            counts: components["schemas"]["CrateCount"][];
+        };
         /** Cue */
         Cue: {
             /** Time S */
@@ -766,7 +918,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "grid" | "fix" | "preview" | "restore" | "recordings";
+            kind: "grid" | "fix" | "preview" | "restore" | "recordings" | "crates";
             /** Track Id */
             track_id: number | null;
             /** Params */
@@ -1219,6 +1371,8 @@ export interface components {
              * @default false
              */
             preferred: boolean;
+            /** @description Where it sits in your sets (djpipe crates) */
+            crate?: components["schemas"]["Crate"] | null;
             /** @description Only in /api/library responses */
             versions?: components["schemas"]["Versions"] | null;
         };
@@ -1430,6 +1584,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crate_counts_api_crates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Crates"];
+                };
+            };
+        };
+    };
+    set_crate_api_tracks__track_id__crate_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Track"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_crate_api_tracks__track_id__crate_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Track"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sort_crates_api_crates_sort_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
                 };
             };
         };

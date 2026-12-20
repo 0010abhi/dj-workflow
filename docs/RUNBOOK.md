@@ -365,3 +365,62 @@ The verdict comes from `library/recordings.assess`:
 3. Expand a memo to see its problems and fixes, measurements and notes.
 4. Copy the Voice Memos folder in again and press **Import**: you should see `0 new`.
 5. 📖 *Your recordings* explains the verdicts and how to record better takes.
+
+## Crates (sorting for sets)
+
+Every track in the library gets a crate (`lib_crate`):
+
+| Crate | Split by |
+|---|---|
+| **Club Pop** | language (Bollywood / Hindi / Punjabi / English) × Remix / Original |
+| **House** | slot (Sundowner / Early Night) × style |
+| **Techno** | Early Night / Peak Time |
+| **Trance** | Shiva / Psytrance / Trance |
+| **Other** | Hip Hop / Bass / Rock / Downtempo / Mantra |
+| **Unsorted** | — |
+
+```bash
+djpipe crates -w 6          # 1) measure sound (lib_vibe, resumable, ~1 s/track/worker) 2) sort
+djpipe crates --no-sound    # re-sort only, a few seconds
+```
+
+### Order of signals (`pipeline/crates.py`)
+1. **Yours** (`source='user'`): never overwritten. A re-sort only refreshes its energy.
+2. **Words** (`library/categories.guess_from_words`):
+   - The folder comes before the genre tag, then the title and artist lists.
+   - Pool "tag soup" (genres with 4+ commas) is ignored.
+   - A folder naming several styles becomes `candidates`.
+3. **Artist votes:** at least 2 tracks and a 70% majority among confidently placed tracks.
+4. **Sound:** 15 nearest neighbours on standardised `lib_vibe` features plus BPM, LUFS and LRA, trained on the word-placed tracks.
+   - Used only when 9 of the 15 agree, with confidence ≤ 0.45.
+   - The run prints its leave-one-out accuracy.
+5. **Slot and style:**
+   - House style comes from neighbours among style-labelled House tracks, limited by the candidates and the slot. Hand rules are the fallback.
+   - Techno is Peak Time when energy ≥ 7 or BPM ≥ 132.
+
+**Energy:**
+- Mixed In Key where present.
+- Otherwise a least-squares model on the vibe features, fitted to your MIK tracks. The run prints `r` and the typical miss.
+
+`audio/vibe.py` takes the middle 90 s, mono at 22.05 kHz, and measures:
+- STFT (hop 1024)
+- HPSS below 5.5 kHz
+- onset rate
+- flux
+- centroid
+- band shares
+- chroma peakiness (`tuning=0`, because numba crashes here)
+- breakdown share
+
+### API
+- `GET /api/crates`: taxonomy and counts
+- `PUT /api/tracks/{id}/crate` `{family, slot, style, language, version}`: validated, 422 on a mismatch
+- `DELETE /api/tracks/{id}/crate`: back to automatic
+- `POST /api/crates/sort`: job `crates`
+- Tracks carry `crate` in `/api/library`.
+
+### Checklist
+1. Sidebar → **Crates (for sets)**: open House › Sundowner and play a few tracks.
+2. **✋ Guesses to check:** play each one, then press **✓ Right** or **✎ Move**.
+3. After 20–30 corrections, press **↻ Sort again**. Artist votes and the sound neighbours learn from your corrections.
+4. 📖 *Crates* explains the crates and how to build an energy arc from them.

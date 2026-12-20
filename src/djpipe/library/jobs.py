@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status, id);
 """
-KINDS = ("grid", "fix", "preview", "restore", "recordings")
+KINDS = ("grid", "fix", "preview", "restore", "recordings", "crates")
 COLS = "id, kind, track_id, params, status, result, error, created_at, started_at, finished_at"
 
 

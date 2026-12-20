@@ -360,6 +360,50 @@ def worker_cmd(config: ConfigOpt = None) -> None:
 
 
 @app.command()
+def crates(
+    sound: Annotated[bool, typer.Option("--sound/--no-sound",
+                                        help="Measure how tracks sound first (resumable).")] = True,
+    force: Annotated[bool, typer.Option("--force", help="Re-measure every track's sound.")] = False,
+    limit: Annotated[int | None, typer.Option("--limit", "-n", help="Measure only N tracks.")] = None,
+    workers: Annotated[int, typer.Option("--workers", "-w")] = 4,
+    config: ConfigOpt = None,
+) -> None:
+    """Sort the library into crates for sets: Club Pop (Bollywood/Hindi/Punjabi/English,
+    remix/original), House (Sundowner/Early Night + style), Techno (Early Night/Peak Time),
+    Trance, Other. Crates you set in the app are never changed."""
+    from djpipe.pipeline import crates as crates_run
+
+    settings = load_config(config)
+    if sound:
+        with Progress(TextColumn("[bold]sound"), BarColumn(), MofNCompleteColumn(),
+                      console=console) as bar:
+            task = bar.add_task("sound", total=None)
+
+            def tick(done: int, total: int) -> None:
+                bar.update(task, completed=done, total=total)
+
+            st = crates_run.run_vibe(settings, force=force, progress=tick, workers=workers,
+                                     limit=limit)
+        console.print(f"sound measured: {st['measured']}  failed: {st['failed']}")
+    res = crates_run.sort_all(settings)
+    d = res.to_dict()
+    console.print(f"[bold]{d['total']} tracks sorted[/bold]")
+    for fam, n in sorted(d["by_family"].items(), key=lambda x: -x[1]):
+        console.print(f"  {fam:<10} {n}")
+    console.print("placed by: " + ", ".join(f"{k} {v}" for k, v in d["by_source"].items()))
+    if d["energy_model"]:
+        em = d["energy_model"]
+        console.print(f"energy from sound vs Mixed In Key: r={em['r']}  "
+                      f"typical miss ±{em['mae']} on {em['n']} tracks")
+    for name, acc in (("crate", d["sound_family_accuracy"]),
+                      ("house style", d["house_style_accuracy"])):
+        if acc:
+            console.print(f"sound -> {name}: right {acc['all']:.0%} overall, "
+                          f"{(acc['when_used'] or 0):.0%} when the neighbours agree "
+                          f"({acc['coverage']:.0%} of tracks)")
+
+
+@app.command()
 def grid(
     limit: Annotated[int | None, typer.Option("--limit", "-n", help="Only N tracks.")] = None,
     force: Annotated[bool, typer.Option("--force", help="Re-analyse every track.")] = False,

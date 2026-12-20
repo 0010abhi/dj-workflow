@@ -4,6 +4,7 @@ import { COLOR_HEX, displayTitle, duration, hue, initials } from '../lib/format'
 import { Stars } from './Stars'
 import { GradeBadge, QualityPanel } from './QualityPanel'
 import { TagEditor } from './TagEditor'
+import { CratePicker } from './CratePicker'
 import { Timeline } from './Timeline'
 
 interface Props {
@@ -87,6 +88,8 @@ export function DetailPanel(props: Props) {
               : 'check grid, loudness'}
         </span>
       </button>
+
+      <CratePicker track={track} onChanged={onChanged} onError={onError} />
 
       <div className="detail-quick">
         <Stars value={track.rating} onChange={(rating) => patch({ rating })} />

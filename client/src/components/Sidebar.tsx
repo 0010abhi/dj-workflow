@@ -11,6 +11,8 @@ export type Filter =
   | { kind: 'grade'; grade: string }
   | { kind: 'energy'; min: number; max: number }
   | { kind: 'grid'; verdict: string }
+  | { kind: 'crate'; path: string }
+  | { kind: 'crate_check' }
 
 interface Props {
   view: View
@@ -24,6 +26,10 @@ interface Props {
   gridCounts: Record<string, number>
   mik: boolean
   folders: FolderNode[]
+  crates: FolderNode[]
+  crateCheck: number
+  onSortCrates: () => void
+  sortingCrates: string | null
   onView: (v: View) => void
   onFilter: (f: Filter) => void
 }
@@ -97,6 +103,41 @@ export function Sidebar(p: Props) {
             {!['activity', 'production', 'recordings', 'archive', 'kb'].includes(v.id) && <span className="nav-count">{p.counts[v.id]}</span>}
           </button>
         ))}
+      </Section>
+
+      <Section title="Crates (for sets)">
+        <div className="tree crate-tree">
+          {p.crates.map((n) => (
+            <TreeNode
+              key={n.path}
+              node={n}
+              depth={0}
+              startClosed
+              selected={p.filter.kind === 'crate' ? p.filter.path : null}
+              onSelect={(path) => {
+                p.onView('all')
+                p.onFilter({ kind: 'crate', path })
+              }}
+            />
+          ))}
+        </div>
+        <button
+          className={`nav-item small ${p.filter.kind === 'crate_check' ? 'active' : ''}`}
+          title="The sorter was guessing on these: a quick listen and one click each"
+          onClick={() => {
+            p.onView('all')
+            p.onFilter({ kind: 'crate_check' })
+          }}
+        >
+          <span className="nav-icon">✋</span>
+          <span className="nav-label">Guesses to check</span>
+          <span className="nav-count">{p.crateCheck}</span>
+        </button>
+        <button className="nav-item small" disabled={!!p.sortingCrates} onClick={p.onSortCrates}
+          title="Measure new tracks' sound, then sort again. Crates you set yourself never change.">
+          <span className="nav-icon">↻</span>
+          <span className="nav-label">{p.sortingCrates ?? 'Sort again'}</span>
+        </button>
       </Section>
 
       <Section title="Quality (club)">
@@ -225,11 +266,12 @@ function TreeNode(props: {
   node: FolderNode
   depth: number
   selected: string | null
+  startClosed?: boolean
   onSelect: (path: string) => void
 }) {
   const { node, depth, selected } = props
   const onPath = selected != null && (selected === node.path || selected.startsWith(node.path + '/'))
-  const [open, setOpen] = useState(depth === 0 || onPath)
+  const [open, setOpen] = useState((depth === 0 && !props.startClosed) || onPath)
   const hasKids = node.children.length > 0
   return (
     <div>

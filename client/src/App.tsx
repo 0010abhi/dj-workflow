@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type ActivityEvent, type Library, type Track } from './api/client'
+import { api, cratesApi, waitForJob, type ActivityEvent, type Library, type Track } from './api/client'
 import { ArchiveView } from './components/ArchiveView'
 import { DetailPanel } from './components/DetailPanel'
 import { GridEditor } from './components/GridEditor'
@@ -13,6 +13,7 @@ import { Timeline } from './components/Timeline'
 import { TrackTable, type SortKey } from './components/TrackTable'
 import { displayTitle, sourceLabel } from './lib/format'
 import { buildFolderTree, inFolder } from './lib/tree'
+import { SURE, buildCrateTree, crateLabel, crateSegments, inCrate } from './lib/crates'
 
 const RECENT_DAYS = 14
 
@@ -36,6 +37,8 @@ function sortValue(t: Track, key: SortKey): string | number {
       return t.quality?.club ? 'ABCD'.indexOf(t.quality.club) + 1 : 0
     case 'source':
       return sourceLabel(t).toLowerCase()
+    case 'crate':
+      return crateSegments(t.crate).join('/')
     default:
       return t[key] ?? 0
   }
@@ -53,6 +56,7 @@ export default function App() {
   const [playing, setPlaying] = useState<{ id: number; key: number } | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [kbSlug, setKbSlug] = useState<string | null>(null)
+  const [sortingCrates, setSortingCrates] = useState<string | null>(null)
   const why = useIssueArticles()
   const openKb = useCallback((slug: string) => {
     setKbSlug(slug)
@@ -184,6 +188,23 @@ export default function App() {
     }
     return c
   }, [unique])
+  const crateTree = useMemo(() => buildCrateTree(unique), [unique])
+  const crateCheck = useMemo(
+    () => unique.filter((t) => t.crate && t.crate.source === 'auto' && t.crate.confidence < SURE).length,
+    [unique],
+  )
+  const sortCrates = useCallback(async () => {
+    try {
+      setSortingCrates('Sorting… (measuring new tracks)')
+      const j = await waitForJob(await cratesApi.sort(), undefined, 2000)
+      if (j.status === 'error') throw new Error(j.error ?? 'sort failed')
+      setSortingCrates(null)
+      load()
+    } catch (e) {
+      setSortingCrates(null)
+      onError(String(e))
+    }
+  }, [load, onError])
   const colorCounts = useMemo(() => {
     const c: Record<string, number> = {}
     for (const t of tracks) if (t.color) c[t.color] = (c[t.color] ?? 0) + 1
@@ -208,6 +229,9 @@ export default function App() {
             ? !t.grid?.verdict
             : t.grid?.verdict === filter.verdict,
       )
+    if (filter.kind === 'crate') list = list.filter((t) => inCrate(t, filter.path))
+    if (filter.kind === 'crate_check')
+      list = list.filter((t) => t.crate && t.crate.source === 'auto' && t.crate.confidence < SURE)
     if (filter.kind === 'energy')
       list = list.filter((t) => {
         const e = t.mik?.energy ?? 0
@@ -307,6 +331,10 @@ export default function App() {
               ? filter.max === 0
                 ? 'No Mixed In Key data yet'
                 : `Energy ${filter.min}-${filter.max}`
+              : filter.kind === 'crate'
+                ? crateLabel(filter.path)
+              : filter.kind === 'crate_check'
+                ? 'Crate guesses to check'
               : filter.kind === 'grid'
                 ? `Beatgrid: ${{ tight: 'tight', loose: 'loose', off_grid: 'off grid', edited: 'edited by you', none: 'not checked yet' }[filter.verdict]}`
           : {
@@ -353,6 +381,10 @@ export default function App() {
         gridCounts={gridCounts}
         mik={lib.features.mik}
         folders={folders}
+        crates={crateTree}
+        crateCheck={crateCheck}
+        onSortCrates={sortCrates}
+        sortingCrates={sortingCrates}
         onView={setView}
         onFilter={setFilter}
       />

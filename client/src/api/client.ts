@@ -123,3 +123,11 @@ export const kbApi = {
   list: () => req<KbArticle[]>('/api/kb'),
   get: (slug: string) => req<KbArticle>(`/api/kb/${slug}`),
 }
+
+export type Crate = components['schemas']['Crate']
+export type CrateIn = components['schemas']['CrateIn']
+export const cratesApi = {
+  set: (id: number, body: CrateIn) => req<Track>(`/api/tracks/${id}/crate`, { ...post(body), method: 'PUT' }),
+  clear: (id: number) => req<Track>(`/api/tracks/${id}/crate`, { method: 'DELETE' }),
+  sort: () => req<Job>('/api/crates/sort', { method: 'POST' }),
+}

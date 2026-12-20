@@ -353,6 +353,9 @@ def get_track(
     q = _quality_rows(conn, [track_id]).get(track_id)
     d = _track_dict(row, tags, origins, q, grading)
     d["mik"] = _mik_rows(conn, [track_id]).get(track_id)
+    from djpipe.library import categories
+
+    d["crate"] = categories.crate(conn, track_id)
     d["preferred"] = bool(
         conn.execute(
             "SELECT 1 FROM lib_prefs WHERE track_id = ? AND preferred = 1", (track_id,)
@@ -561,14 +564,16 @@ def library_with_versions(
     conn: sqlite3.Connection, grading: GradingConfig | None = None, duration_tol_s: float = 3.0
 ) -> list[dict]:
     """All tracks, each with ``versions``: its song, duplicates and variants."""
-    from djpipe.library import edits, versions
+    from djpipe.library import categories, edits, versions
 
     tracks = list_tracks(conn, grading)
     info = versions.group(tracks, duration_tol_s)
     grids = edits.grid_summaries(conn)
+    crates = categories.crates(conn)
     for t in tracks:
         t["versions"] = info[t["id"]]
         t["grid"] = grids.get(t["id"])
+        t["crate"] = crates.get(t["id"])
     return tracks
 
 

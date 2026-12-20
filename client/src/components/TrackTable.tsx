@@ -3,8 +3,9 @@ import type { Track } from '../api/client'
 import { COLOR_HEX, GRADE_LABEL, camelot, displayTitle, duration, sourceLabel } from '../lib/format'
 import { EnergyBar, GradeBadge } from './QualityPanel'
 import { Stars } from './Stars'
+import { SURE, crateLabel, crateSegments, crateShort } from '../lib/crates'
 
-export type SortKey = 'title' | 'artist' | 'genre' | 'bpm' | 'musical_key' | 'energy' | 'club' | 'year' | 'duration' | 'rating' | 'added_at' | 'source'
+export type SortKey = 'title' | 'artist' | 'crate' | 'genre' | 'bpm' | 'musical_key' | 'energy' | 'club' | 'year' | 'duration' | 'rating' | 'added_at' | 'source'
 
 interface Column {
   key: SortKey | 'tags' | 'color'
@@ -17,7 +18,8 @@ const COLUMNS: Column[] = [
   { key: 'color', label: '', width: '6px' },
   { key: 'title', label: 'Title', width: 'minmax(180px, 2.2fr)' },
   { key: 'artist', label: 'Artist', width: 'minmax(120px, 1.4fr)' },
-  { key: 'genre', label: 'Genre', width: 'minmax(90px, 1fr)' },
+  { key: 'crate', label: 'Crate', width: 'minmax(100px, 1fr)' },
+  { key: 'genre', label: 'Genre', width: 'minmax(80px, 0.8fr)' },
   { key: 'bpm', label: 'BPM', width: '58px', align: 'right' },
   { key: 'musical_key', label: 'Key', width: '44px' },
   { key: 'energy', label: 'Energy', width: '64px' },
@@ -146,6 +148,13 @@ export function TrackTable(p: Props) {
                   )}
                 </div>
                 <div className="td muted">{t.artist}</div>
+                <div
+                  className={`td crate-cell ${t.crate?.family ?? 'unsorted'} ${t.crate && t.crate.source === 'auto' && t.crate.confidence < SURE ? 'guess' : ''}`}
+                  title={t.crate ? `${crateLabel(crateSegments(t.crate).join('/'))}\n${t.crate.reasons.join('\n')}` : 'Not sorted yet: run djpipe crates'}
+                >
+                  {crateShort(t.crate)}
+                  {t.crate?.source === 'user' && <span className="crate-mine" title="Set by you">✓</span>}
+                </div>
                 <div className="td muted">{t.genre}</div>
                 <div className="td num" title={t.grid ? `Beatgrid: ${t.grid.verdict ?? 'not checked'}${t.grid.edited ? ' (edited by you)' : ''}` : undefined}>
                   {t.grid?.verdict === 'off_grid' && <span className="grid-warn">≈</span>}

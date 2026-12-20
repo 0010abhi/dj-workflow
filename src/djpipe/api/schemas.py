@@ -85,6 +85,48 @@ class GridSummary(BaseModel):
     edited: bool = Field(False, description="You set the grid yourself")
 
 
+Family = Literal["club_pop", "house", "techno", "trance", "other", "unsorted"]
+
+
+class Crate(BaseModel):
+    """Club Pop > language > Remix/Original; House/Techno > slot > style; Trance/Other > style."""
+
+    family: Family
+    slot: Literal["sundowner", "early_night", "peak_time"] | None = None
+    style: str | None = None
+    style_label: str | None = None
+    language: Literal["bollywood", "hindi", "punjabi", "english"] | None = None
+    version: Literal["remix", "original"] | None = None
+    energy: float | None = Field(None, description="1-10")
+    energy_src: Literal["mik", "sound"] | None = None
+    confidence: float = Field(description="0-1; under 0.5 is a guess worth checking")
+    source: Literal["auto", "user"]
+    reasons: list[str] = []
+    updated_at: float
+
+
+class CrateIn(BaseModel):
+    family: Family
+    slot: Literal["sundowner", "early_night", "peak_time"] | None = None
+    style: str | None = None
+    language: Literal["bollywood", "hindi", "punjabi", "english"] | None = None
+    version: Literal["remix", "original"] | None = None
+
+
+class CrateCount(BaseModel):
+    family: Family
+    slot: str | None = None
+    style: str | None = None
+    language: str | None = None
+    version: str | None = None
+    count: int
+
+
+class Crates(BaseModel):
+    taxonomy: dict[str, Any]
+    counts: list[CrateCount]
+
+
 class Track(BaseModel):
     id: int
     path: str = Field(description="The file in 00_Legacy_Inbox")
@@ -114,6 +156,7 @@ class Track(BaseModel):
     kind: Literal["track", "acapella"] = Field("track", description="acapellas are kept apart")
     grid: GridSummary | None = Field(None, description="Beatgrid check, once analysed")
     preferred: bool = Field(False, description="You chose this copy with 'Keep this one'")
+    crate: Crate | None = Field(None, description="Where it sits in your sets (djpipe crates)")
     versions: Versions | None = Field(None, description="Only in /api/library responses")
 
 
@@ -276,7 +319,7 @@ class Job(BaseModel):
     """Work done by the worker process (the API only queues it)."""
 
     id: int
-    kind: Literal["grid", "fix", "preview", "restore", "recordings"]
+    kind: Literal["grid", "fix", "preview", "restore", "recordings", "crates"]
     track_id: int | None
     params: dict[str, Any]
     status: Literal["queued", "running", "done", "error"]

@@ -164,6 +164,144 @@
     }
    }
   },
+  "/api/crates": {
+   "get": {
+    "tags": [
+     "crates"
+    ],
+    "summary": "Crate Counts",
+    "description": "The crate tree (labels) and how many tracks sit in each crate.",
+    "operationId": "crate_counts_api_crates_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Crates"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/crate": {
+   "put": {
+    "tags": [
+     "crates"
+    ],
+    "summary": "Set Crate",
+    "description": "Your call: kept as-is by every later `djpipe crates` run.",
+    "operationId": "set_crate_api_tracks__track_id__crate_put",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CrateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Track"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "crates"
+    ],
+    "summary": "Clear Crate",
+    "description": "Hand the track back to the automatic sorter (applies on the next sort).",
+    "operationId": "clear_crate_api_tracks__track_id__crate_delete",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Track"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/crates/sort": {
+   "post": {
+    "tags": [
+     "crates"
+    ],
+    "summary": "Sort Crates",
+    "description": "Queue a sort: measure the sound of new tracks, then re-sort everything not set by you.",
+    "operationId": "sort_crates_api_crates_sort_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/tracks/{track_id}/tags": {
    "post": {
     "tags": [
@@ -1589,6 +1727,325 @@
     ],
     "title": "BulkTagIn"
    },
+   "Crate": {
+    "properties": {
+     "family": {
+      "type": "string",
+      "enum": [
+       "club_pop",
+       "house",
+       "techno",
+       "trance",
+       "other",
+       "unsorted"
+      ],
+      "title": "Family"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "sundowner",
+         "early_night",
+         "peak_time"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
+     },
+     "style": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Style"
+     },
+     "style_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Style Label"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "bollywood",
+         "hindi",
+         "punjabi",
+         "english"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "remix",
+         "original"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "energy": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Energy",
+      "description": "1-10"
+     },
+     "energy_src": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "mik",
+         "sound"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Energy Src"
+     },
+     "confidence": {
+      "type": "number",
+      "title": "Confidence",
+      "description": "0-1; under 0.5 is a guess worth checking"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "user"
+      ],
+      "title": "Source"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons",
+      "default": []
+     },
+     "updated_at": {
+      "type": "number",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "family",
+     "confidence",
+     "source",
+     "updated_at"
+    ],
+    "title": "Crate",
+    "description": "Club Pop > language > Remix/Original; House/Techno > slot > style; Trance/Other > style."
+   },
+   "CrateCount": {
+    "properties": {
+     "family": {
+      "type": "string",
+      "enum": [
+       "club_pop",
+       "house",
+       "techno",
+       "trance",
+       "other",
+       "unsorted"
+      ],
+      "title": "Family"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
+     },
+     "style": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Style"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "family",
+     "count"
+    ],
+    "title": "CrateCount"
+   },
+   "CrateIn": {
+    "properties": {
+     "family": {
+      "type": "string",
+      "enum": [
+       "club_pop",
+       "house",
+       "techno",
+       "trance",
+       "other",
+       "unsorted"
+      ],
+      "title": "Family"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "sundowner",
+         "early_night",
+         "peak_time"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
+     },
+     "style": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Style"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "bollywood",
+         "hindi",
+         "punjabi",
+         "english"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "remix",
+         "original"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "family"
+    ],
+    "title": "CrateIn"
+   },
+   "Crates": {
+    "properties": {
+     "taxonomy": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Taxonomy"
+     },
+     "counts": {
+      "items": {
+       "$ref": "#/components/schemas/CrateCount"
+      },
+      "type": "array",
+      "title": "Counts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "taxonomy",
+     "counts"
+    ],
+    "title": "Crates"
+   },
    "Cue": {
     "properties": {
      "time_s": {
@@ -1916,7 +2373,8 @@
        "fix",
        "preview",
        "restore",
-       "recordings"
+       "recordings",
+       "crates"
       ],
       "title": "Kind"
      },
@@ -3164,6 +3622,17 @@
       "title": "Preferred",
       "description": "You chose this copy with 'Keep this one'",
       "default": false
+     },
+     "crate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Crate"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where it sits in your sets (djpipe crates)"
      },
      "versions": {
       "anyOf": [

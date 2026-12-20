@@ -484,3 +484,24 @@ canvas.zoom { width: 100%; height: 170px; border-radius: 6px; background: #0e0f1
 .rec-issues li.sev-bad { border-color: #ff4d5e; } .rec-issues li.sev-warn { border-color: #ffc940; } .rec-issues li.sev-info { border-color: #4d7cff; }
 .rec-notes { min-height: 54px; resize: vertical; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 6px 8px; font: inherit; font-size: 12.5px; }
 .rec-copies { margin: 4px 0 0; padding-left: 18px; }
+
+/* ---- crates ---------------------------------------------------------------------------- */
+.crate-box { margin: 10px 14px 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); display: flex; flex-direction: column; gap: 8px; }
+.crate-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.crate-path { font-weight: 600; font-size: 13px; }
+.crate-tag { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 8px; background: var(--panel); color: var(--muted); }
+.crate-tag.mine { color: var(--accent); background: var(--accent-soft); }
+.crate-tag.guess { color: #e0a030; background: rgba(224, 160, 48, .12); }
+.crate-energy { margin-left: auto; font-size: 12px; }
+.crate-why { margin: 0; padding-left: 16px; font-size: 12px; color: var(--muted); }
+.crate-actions, .crate-families, .crate-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.crate-row > .muted { width: 60px; }
+.crate-form { display: flex; flex-direction: column; gap: 8px; }
+.crate-cell { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crate-cell.club_pop { color: #e88bd0; }
+.crate-cell.house { color: #6fc3ff; }
+.crate-cell.techno { color: #b9a4ff; }
+.crate-cell.trance { color: #7fe0b0; }
+.crate-cell.other { color: var(--muted); }
+.crate-cell.guess { font-style: italic; opacity: .75; }
+.crate-mine { margin-left: 4px; color: var(--accent); font-size: 10px; }

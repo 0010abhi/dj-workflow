@@ -213,12 +213,21 @@ def do_recordings(conn, settings: Settings, job: dict) -> dict:
     return out
 
 
+def do_crates(conn, settings: Settings, job: dict) -> dict:
+    """Measure the sound of tracks not measured yet, then re-sort (your crates are kept)."""
+    from djpipe.pipeline import crates as cr
+
+    vibe = cr.run_vibe(settings, workers=2)
+    return {"sound": vibe, **cr.sort_all(settings).to_dict()}
+
+
 HANDLERS = {
     "grid": do_grid,
     "fix": do_fix,
     "preview": do_preview,
     "restore": do_restore,
     "recordings": do_recordings,
+    "crates": do_crates,
 }
 
 
