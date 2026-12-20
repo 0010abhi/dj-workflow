@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type ActivityEvent, type Library, type Track } from './api/client'
+import { ArchiveView } from './components/ArchiveView'
 import { DetailPanel } from './components/DetailPanel'
+import { GridEditor } from './components/GridEditor'
+import { KnowledgeBase, useIssueArticles } from './components/KnowledgeBase'
 import { GroupList, type Group } from './components/GroupList'
 import { ProductionView } from './components/ProductionView'
 import { Player } from './components/Player'
@@ -47,6 +50,14 @@ export default function App() {
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [focusId, setFocusId] = useState<number | null>(null)
   const [playing, setPlaying] = useState<{ id: number; key: number } | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
+  const [kbSlug, setKbSlug] = useState<string | null>(null)
+  const why = useIssueArticles()
+  const openKb = useCallback((slug: string) => {
+    setKbSlug(slug)
+    setEditing(null)
+    setView('kb')
+  }, [])
   const [feed, setFeed] = useState<ActivityEvent[]>([])
 
   const load = useCallback(() => {
@@ -137,6 +148,8 @@ export default function App() {
       variants: variantGroups.length,
       acapellas: acapellas.length,
       production: 0,
+      archive: 0,
+      kb: 0,
       recent: unique.filter((t) => t.added_at >= recentCutoff).length,
       untagged: unique.filter((t) => !t.tags.length).length,
       activity: 0,
@@ -160,6 +173,15 @@ export default function App() {
     }
     return c
   }, [unique])
+  const gridCounts = useMemo(() => {
+    const c: Record<string, number> = {}
+    for (const t of unique) {
+      const v = t.grid?.verdict ?? 'none'
+      c[v] = (c[v] ?? 0) + 1
+      if (t.grid?.edited) c.edited = (c.edited ?? 0) + 1
+    }
+    return c
+  }, [unique])
   const colorCounts = useMemo(() => {
     const c: Record<string, number> = {}
     for (const t of tracks) if (t.color) c[t.color] = (c[t.color] ?? 0) + 1
@@ -176,6 +198,14 @@ export default function App() {
     if (filter.kind === 'color') list = list.filter((t) => t.color === filter.color)
     if (filter.kind === 'grade')
       list = list.filter((t) => (t.quality?.club ?? 'none') === filter.grade)
+    if (filter.kind === 'grid')
+      list = list.filter((t) =>
+        filter.verdict === 'edited'
+          ? t.grid?.edited
+          : filter.verdict === 'none'
+            ? !t.grid?.verdict
+            : t.grid?.verdict === filter.verdict,
+      )
     if (filter.kind === 'energy')
       list = list.filter((t) => {
         const e = t.mik?.energy ?? 0
@@ -241,7 +271,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || view === 'activity' || view === 'production') return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || view === 'activity' || view === 'production' || view === 'kb' || view === 'archive' || editing != null) return
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return
       const i = visible.findIndex((t) => t.id === focusId)
       if (e.key === 'Enter') {
@@ -275,12 +305,16 @@ export default function App() {
               ? filter.max === 0
                 ? 'No Mixed In Key data yet'
                 : `Energy ${filter.min}-${filter.max}`
+              : filter.kind === 'grid'
+                ? `Beatgrid: ${{ tight: 'tight', loose: 'loose', off_grid: 'off grid', edited: 'edited by you', none: 'not checked yet' }[filter.verdict]}`
           : {
                   all: 'All Tracks',
                   duplicates: 'Duplicates',
                   variants: 'Variants',
                   acapellas: 'Acapellas',
                   production: 'Production',
+                  archive: 'Archive',
+                  kb: 'Knowledge book',
                   recent: 'Recently Added',
                   untagged: 'Untagged',
                   activity: 'Activity',
@@ -313,6 +347,8 @@ export default function App() {
         colorCounts={colorCounts}
         gradeCounts={gradeCounts}
         energyCounts={energyCounts}
+        gridCounts={gridCounts}
+        mik={lib.features.mik}
         folders={folders}
         onView={setView}
         onFilter={setFilter}
@@ -369,6 +405,19 @@ export default function App() {
               }}
             />
           </div>
+        ) : view === 'kb' ? (
+          <KnowledgeBase slug={kbSlug} onOpen={setKbSlug} onError={onError} />
+        ) : view === 'archive' ? (
+          <ArchiveView onChanged={load} onError={onError} onOpenKb={openKb} />
+        ) : editing != null && byId.get(editing) ? (
+          <GridEditor
+            key={editing}
+            track={byId.get(editing)!}
+            onClose={() => setEditing(null)}
+            onChanged={load}
+            onError={onError}
+            onOpenKb={openKb}
+          />
         ) : view === 'production' ? (
           <ProductionView query={query} onError={onError} />
         ) : view === 'duplicates' || view === 'variants' ? (
@@ -398,6 +447,7 @@ export default function App() {
             }}
             onPlay={play}
             onRate={(t, rating) => api.patch(t.id, { rating }).then(onChanged, (e) => onError(e.message))}
+            mik={lib.features.mik}
           />
         )}
       </main>
@@ -418,6 +468,13 @@ export default function App() {
             setFocusId(t.id)
           }}
           onKeep={keep}
+          onEdit={(t) => {
+            setEditing(t.id)
+            if (view === 'kb' || view === 'archive') setView('all')
+          }}
+          onOpenKb={openKb}
+          why={why}
+          mik={lib.features.mik}
         />
       ) : (
         <aside className="detail empty-detail">

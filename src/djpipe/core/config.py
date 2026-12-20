@@ -104,6 +104,13 @@ class RoutingConfig(BaseModel):
     auto_master: bool = False
 
 
+class MikConfig(BaseModel):
+    """Mixed In Key is optional. Without it, keys come from file tags and the analysis, and
+    the energy column / MIK panels are hidden in the app."""
+
+    enabled: bool = True
+
+
 class LLMConfig(BaseModel):
     enabled: bool = False
     host: str = "http://localhost:11434"
@@ -122,6 +129,7 @@ class Settings(BaseModel):
     dedupe: DedupeConfig = DedupeConfig()
     routing: RoutingConfig = RoutingConfig()
     llm: LLMConfig = LLMConfig()
+    mik: MikConfig = MikConfig()
 
     @field_validator("root", mode="before")
     @classmethod

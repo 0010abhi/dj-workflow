@@ -240,10 +240,286 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tracks/{track_id}/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grid
+         * @description Beatgrid + waveform. Empty until analysed: POST .../grid/analyse, then poll.
+         */
+        get: operations["get_grid_api_tracks__track_id__grid_get"];
+        /**
+         * Set Grid
+         * @description Save your grid (BPM + bar 1). It wins over the analysis and is logged.
+         */
+        put: operations["set_grid_api_tracks__track_id__grid_put"];
+        post?: never;
+        /**
+         * Reset Grid
+         * @description Forget your grid edits; back to the analysed grid.
+         */
+        delete: operations["reset_grid_api_tracks__track_id__grid_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracks/{track_id}/grid/analyse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyse Grid
+         * @description Queue a whole-track beatgrid analysis (the worker runs it, ~5-10 s).
+         */
+        post: operations["analyse_grid_api_tracks__track_id__grid_analyse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracks/{track_id}/fix/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fix Plan
+         * @description What a fix would do, before anything is rendered. Align needs an analysed grid.
+         */
+        post: operations["fix_plan_api_tracks__track_id__fix_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracks/{track_id}/fix/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fix Preview
+         * @description Render a 30 s before/after preview (A/B) of the fix. Poll the job.
+         */
+        post: operations["fix_preview_api_tracks__track_id__fix_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracks/{track_id}/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fix Apply
+         * @description Write the corrected file (24-bit AIFF), archive the original with the reason,
+         *     re-check quality and the grid. Poll the job.
+         */
+        post: operations["fix_apply_api_tracks__track_id__fix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job_api_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job File
+         * @description Preview audio written by a job (only that job's own files).
+         */
+        get: operations["job_file_api_jobs__job_id__files__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Archive
+         * @description Originals replaced by corrected files (all=true: also restored / deleted).
+         */
+        get: operations["archive_api_archive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/archive/{archive_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Restore
+         * @description Undo a fix: bring the original back (the corrected file is archived).
+         */
+        post: operations["archive_restore_api_archive__archive_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/archive/{archive_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Archive Delete
+         * @description Delete an archived original for good. Requires confirm=true; cannot be undone.
+         */
+        delete: operations["archive_delete_api_archive__archive_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kb List */
+        get: operations["kb_list_api_kb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kb/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kb Article */
+        get: operations["kb_article_api_kb__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ArchiveEntry */
+        ArchiveEntry: {
+            /** Id */
+            id: number;
+            /** Track Id */
+            track_id: number | null;
+            /** Artist */
+            artist?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Original Path */
+            original_path: string;
+            /** Archived Path */
+            archived_path: string;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** Reason */
+            reason: string;
+            /** Operations */
+            operations: {
+                [key: string]: unknown;
+            };
+            /** Archived At */
+            archived_at: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "archived" | "restored" | "deleted";
+            /** Resolved At */
+            resolved_at?: number | null;
+            /** Size */
+            size?: number | null;
+            /** Exists */
+            exists: boolean;
+        };
         /** BulkResult */
         BulkResult: {
             /** Tracks */
@@ -291,7 +567,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ingested" | "duplicate" | "edited" | "tagged" | "untagged" | "analysed" | "mik" | "kept";
+            kind: "ingested" | "duplicate" | "edited" | "tagged" | "untagged" | "analysed" | "mik" | "kept" | "grid" | "fixed" | "restored" | "archived";
             /** Summary */
             summary: string;
             /** Detail */
@@ -303,10 +579,147 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** Features */
+        Features: {
+            /**
+             * Mik
+             * @description Mixed In Key enabled (mik.enabled in djpipe.yaml)
+             */
+            mik: boolean;
+        };
+        /** FixIn */
+        FixIn: {
+            /**
+             * Align
+             * @description Align bar 1 to the grid
+             */
+            align?: ("pad" | "trim") | null;
+            /** @description Loudness / peak correction */
+            loudness?: components["schemas"]["LoudnessIn"] | null;
+        };
+        /** GridIn */
+        GridIn: {
+            /** Bpm */
+            bpm: number;
+            /**
+             * Downbeat S
+             * @description Where bar 1 starts, seconds
+             */
+            downbeat_s: number;
+        };
+        /** GridState */
+        GridState: {
+            /**
+             * Analysis
+             * @description audio.gridmap output: bpm, downbeat, verdict, drift, waveform
+             */
+            analysis?: {
+                [key: string]: unknown;
+            } | null;
+            /** Analysed At */
+            analysed_at?: number | null;
+            /**
+             * Stale
+             * @description The file changed since the analysis
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * User
+             * @description Your grid, when you set one
+             */
+            user?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Effective
+             * @description Grid in use: yours or analysed
+             */
+            effective?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Latest grid job (poll it while running) */
+            job?: components["schemas"]["Job"] | null;
+        };
+        /** GridSummary */
+        GridSummary: {
+            /** Verdict */
+            verdict?: ("tight" | "loose" | "off_grid" | "unknown") | null;
+            /** Bpm */
+            bpm?: number | null;
+            /** Wander Ms */
+            wander_ms?: number | null;
+            /**
+             * Edited
+             * @description You set the grid yourself
+             * @default false
+             */
+            edited: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * Job
+         * @description Work done by the worker process (the API only queues it).
+         */
+        Job: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "grid" | "fix" | "preview" | "restore";
+            /** Track Id */
+            track_id: number | null;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "error";
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
+            /** Created At */
+            created_at: number;
+            /** Started At */
+            started_at?: number | null;
+            /** Finished At */
+            finished_at?: number | null;
+        };
+        /** KbArticle */
+        KbArticle: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Order */
+            order: number;
+            /** Icon */
+            icon: string;
+            /**
+             * Issues
+             * @description Quality issue codes this article explains
+             * @default []
+             */
+            issues: string[];
+            /**
+             * Body
+             * @description Markdown; only in /api/kb/{slug}
+             */
+            body?: string | null;
         };
         /** Library */
         Library: {
@@ -323,6 +736,25 @@ export interface components {
             colors: ("pink" | "red" | "orange" | "yellow" | "green" | "aqua" | "blue" | "purple")[];
             /** Root */
             root: string;
+            features: components["schemas"]["Features"];
+        };
+        /** LoudnessIn */
+        LoudnessIn: {
+            /**
+             * Target Lufs
+             * @default -9
+             */
+            target_lufs: number;
+            /**
+             * Ceiling Dbtp
+             * @default -1
+             */
+            ceiling_dbtp: number;
+            /**
+             * Max Limit Db
+             * @default 3
+             */
+            max_limit_db: number;
         };
         /**
          * Mik
@@ -579,6 +1011,8 @@ export interface components {
              * @enum {string}
              */
             kind: "track" | "acapella";
+            /** @description Beatgrid check, once analysed */
+            grid?: components["schemas"]["GridSummary"] | null;
             /**
              * Preferred
              * @description You chose this copy with 'Keep this one'
@@ -1064,6 +1498,450 @@ export interface operations {
                 };
                 content: {
                     "audio/*": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_grid_api_tracks__track_id__grid_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GridState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_grid_api_tracks__track_id__grid_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GridIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GridState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_grid_api_tracks__track_id__grid_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GridState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyse_grid_api_tracks__track_id__grid_analyse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fix_plan_api_tracks__track_id__fix_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fix_preview_api_tracks__track_id__fix_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fix_apply_api_tracks__track_id__fix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_api_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    job_file_api_jobs__job_id__files__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_api_archive_get: {
+        parameters: {
+            query?: {
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_restore_api_archive__archive_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                archive_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_delete_api_archive__archive_id__delete: {
+        parameters: {
+            query?: {
+                confirm?: boolean;
+            };
+            header?: never;
+            path: {
+                archive_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_list_api_kb_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbArticle"][];
+                };
+            };
+        };
+    };
+    kb_article_api_kb__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbArticle"];
                 };
             };
             /** @description Validation Error */

@@ -17,6 +17,10 @@ interface Props {
   related: (ids: number[]) => Track[]
   onOpen: (t: Track) => void
   onKeep: (t: Track) => void
+  onEdit: (t: Track) => void
+  onOpenKb: (slug: string) => void
+  why: Record<string, string>
+  mik: boolean
 }
 
 export function DetailPanel(props: Props) {
@@ -71,6 +75,18 @@ export function DetailPanel(props: Props) {
           </div>
         </div>
       </div>
+
+      <button className="edit-grid-btn" onClick={() => props.onEdit(track)}>
+        📏 Beatgrid &amp; fix
+        {track.grid?.verdict && <span className={`verdict-dot v-${track.grid.verdict}`} />}
+        <span className="muted small">
+          {track.grid?.verdict === 'off_grid'
+            ? 'off grid'
+            : track.grid?.verdict
+              ? track.grid.verdict
+              : 'check grid, loudness'}
+        </span>
+      </button>
 
       <div className="detail-quick">
         <Stars value={track.rating} onChange={(rating) => patch({ rating })} />
@@ -136,7 +152,7 @@ export function DetailPanel(props: Props) {
           </>
         )}
 
-        {tab === 'quality' && <QualityPanel track={track} />}
+        {tab === 'quality' && <QualityPanel track={track} mik={props.mik} why={props.why} onOpenKb={props.onOpenKb} />}
 
         {tab === 'versions' && (
           <div className="versions">

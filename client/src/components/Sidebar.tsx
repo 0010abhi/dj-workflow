@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FolderNode } from '../lib/tree'
 import { COLOR_HEX } from '../lib/format'
 
-export type View = 'all' | 'duplicates' | 'variants' | 'acapellas' | 'production' | 'recent' | 'untagged' | 'activity'
+export type View = 'all' | 'duplicates' | 'variants' | 'acapellas' | 'production' | 'archive' | 'kb' | 'recent' | 'untagged' | 'activity'
 export type Filter =
   | { kind: 'none' }
   | { kind: 'folder'; path: string }
@@ -10,6 +10,7 @@ export type Filter =
   | { kind: 'color'; color: string }
   | { kind: 'grade'; grade: string }
   | { kind: 'energy'; min: number; max: number }
+  | { kind: 'grid'; verdict: string }
 
 interface Props {
   view: View
@@ -20,10 +21,20 @@ interface Props {
   colorCounts: Record<string, number>
   gradeCounts: Record<string, number>
   energyCounts: Record<string, number>
+  gridCounts: Record<string, number>
+  mik: boolean
   folders: FolderNode[]
   onView: (v: View) => void
   onFilter: (f: Filter) => void
 }
+
+export const GRID_FILTERS: [string, string][] = [
+  ['tight', 'Tight'],
+  ['loose', 'Loose'],
+  ['off_grid', 'Off grid'],
+  ['edited', 'Edited by you'],
+  ['none', 'Not checked yet'],
+]
 
 const GRADE_NAMES: Record<string, string> = {
   A: 'Club-ready',
@@ -46,6 +57,7 @@ const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'variants', label: 'Variants', icon: '⑂' },
   { id: 'acapellas', label: 'Acapellas', icon: '🎤' },
   { id: 'production', label: 'Production', icon: '◆' },
+  { id: 'archive', label: 'Archive', icon: '🗄' },
   { id: 'recent', label: 'Recently Added', icon: '◷' },
   { id: 'untagged', label: 'Untagged', icon: '◌' },
   { id: 'activity', label: 'Activity', icon: '≋' },
@@ -60,6 +72,13 @@ export function Sidebar(p: Props) {
     <nav className="sidebar">
       <div className="brand">
         <span className="brand-mark">◉</span> djpipe
+        <button
+          className={`kb-open ${p.view === 'kb' ? 'active' : ''}`}
+          title="Knowledge book: how this works, curating and correcting music"
+          onClick={() => p.onView('kb')}
+        >
+          📖
+        </button>
       </div>
 
       <Section title="Library">
@@ -74,7 +93,7 @@ export function Sidebar(p: Props) {
           >
             <span className="nav-icon">{v.icon}</span>
             <span className="nav-label">{v.label}</span>
-            {v.id !== 'activity' && v.id !== 'production' && <span className="nav-count">{p.counts[v.id]}</span>}
+            {!['activity', 'production', 'archive', 'kb'].includes(v.id) && <span className="nav-count">{p.counts[v.id]}</span>}
           </button>
         ))}
       </Section>
@@ -96,7 +115,24 @@ export function Sidebar(p: Props) {
         ))}
       </Section>
 
-      <Section title="Energy (Mixed In Key)">
+      <Section title="Beatgrid">
+        {GRID_FILTERS.map(([v, label]) => (
+          <button
+            key={v}
+            className={`nav-item small ${p.filter.kind === 'grid' && p.filter.verdict === v ? 'active' : ''}`}
+            onClick={() => {
+              p.onView('all')
+              p.onFilter({ kind: 'grid', verdict: v })
+            }}
+          >
+            <span className="nav-icon">📏</span>
+            <span className="nav-label">{label}</span>
+            <span className="nav-count">{p.gridCounts[v] ?? 0}</span>
+          </button>
+        ))}
+      </Section>
+
+      {p.mik && <Section title="Energy (Mixed In Key)">
         {ENERGY_BANDS.map(([label, min, max]) => (
           <button
             key={label}
@@ -111,7 +147,7 @@ export function Sidebar(p: Props) {
             <span className="nav-count">{p.energyCounts[label] ?? 0}</span>
           </button>
         ))}
-      </Section>
+      </Section>}
 
       <Section title="Colors">
         <div className="color-row">

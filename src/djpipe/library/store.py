@@ -556,12 +556,14 @@ def library_with_versions(
     conn: sqlite3.Connection, grading: GradingConfig | None = None, duration_tol_s: float = 3.0
 ) -> list[dict]:
     """All tracks, each with ``versions``: its song, duplicates and variants."""
-    from djpipe.library import versions
+    from djpipe.library import edits, versions
 
     tracks = list_tracks(conn, grading)
     info = versions.group(tracks, duration_tol_s)
+    grids = edits.grid_summaries(conn)
     for t in tracks:
         t["versions"] = info[t["id"]]
+        t["grid"] = grids.get(t["id"])
     return tracks
 
 

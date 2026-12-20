@@ -17,9 +17,15 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from djpipe.api.schemas import (
+    ArchiveEntry,
     BulkResult,
     BulkTagIn,
     Event,
+    FixIn,
+    GridIn,
+    GridState,
+    Job,
+    KbArticle,
     Library,
     MikImportResult,
     ProductionItem,
@@ -30,7 +36,7 @@ from djpipe.api.schemas import (
 )
 from djpipe.core.config import Settings, load_config
 from djpipe.core.paths import PipelinePaths
-from djpipe.library import production, store
+from djpipe.library import edits, fixes, jobs, kb, production, store
 
 mimetypes.add_type("audio/aiff", ".aif")
 mimetypes.add_type("audio/aiff", ".aiff")
@@ -70,7 +76,7 @@ def create_app(
         try:
             return fn(*args)
         except store.NotFound:
-            raise HTTPException(404, "track not found") from None
+            raise HTTPException(404, "not found") from None
         except ValueError as e:
             raise HTTPException(422, str(e)) from None
 
@@ -84,6 +90,7 @@ def create_app(
             "vocab": store.tag_vocabulary(conn),
             "colors": store.COLORS,
             "root": str(settings.root),
+            "features": {"mik": settings.mik.enabled},
         }
 
     @app.post("/api/sync", response_model=SyncResult, tags=["library"])
@@ -163,7 +170,138 @@ def create_app(
         path = call(store.track_path, conn, track_id)
         if not path.is_file():
             raise HTTPException(404, "file is gone from the inbox")
+        if path.suffix.lower() in (".aif", ".aiff"):  # Chrome/Firefox can't play AIFF
+            return FileResponse(proxy(path), media_type="audio/flac")
         return FileResponse(path, media_type=mimetypes.guess_type(path.name)[0] or "audio/mpeg")
+
+    def proxy(path: Path) -> Path:
+        """Lossless FLAC copy of an AIFF for the browser player, cached by file identity."""
+        import hashlib
+        import subprocess
+
+        from djpipe.core import tools
+
+        st = path.stat()
+        key = hashlib.sha1(f"{path}|{st.st_size}|{st.st_mtime}".encode()).hexdigest()[:16]
+        out = PipelinePaths(settings.root).state_dir / "proxies" / f"{key}.flac"
+        if not out.is_file():
+            out.parent.mkdir(parents=True, exist_ok=True)
+            tmp = out.with_suffix(".part.flac")
+            subprocess.run(
+                [tools.ffmpeg(), "-v", "error", "-nostdin", "-y", "-i", str(path), "-map",
+                 "0:a:0", "-c:a", "flac", str(tmp)],
+                check=True, timeout=600,
+            )  # fmt: skip
+            tmp.rename(out)
+        return out
+
+    # ------------------------------------------------------------ beatgrid
+    def grid_state(conn: sqlite3.Connection, track_id: int) -> dict:
+        call(store.track_path, conn, track_id)  # 404 for unknown tracks
+        g = edits.grid(conn, track_id) or {}
+        return {**g, "job": jobs.latest(conn, track_id, "grid")}
+
+    @app.get("/api/tracks/{track_id}/grid", response_model=GridState, tags=["beatgrid"])
+    def get_grid(track_id: int, conn: Conn):
+        """Beatgrid + waveform. Empty until analysed: POST .../grid/analyse, then poll."""
+        return grid_state(conn, track_id)
+
+    @app.post("/api/tracks/{track_id}/grid/analyse", response_model=Job, tags=["beatgrid"])
+    def analyse_grid(track_id: int, conn: Conn):
+        """Queue a whole-track beatgrid analysis (the worker runs it, ~5-10 s)."""
+        call(store.track_path, conn, track_id)
+        return jobs.enqueue(conn, "grid", track_id)
+
+    @app.put("/api/tracks/{track_id}/grid", response_model=GridState, tags=["beatgrid"])
+    def set_grid(track_id: int, body: GridIn, conn: Conn):
+        """Save your grid (BPM + bar 1). It wins over the analysis and is logged."""
+        call(edits.set_user_grid, conn, track_id, body.bpm, body.downbeat_s)
+        return grid_state(conn, track_id)
+
+    @app.delete("/api/tracks/{track_id}/grid", response_model=GridState, tags=["beatgrid"])
+    def reset_grid(track_id: int, conn: Conn):
+        """Forget your grid edits; back to the analysed grid."""
+        call(edits.reset_user_grid, conn, track_id)
+        return grid_state(conn, track_id)
+
+    # ------------------------------------------------------------ fixes
+    def plan_for(conn: sqlite3.Connection, track_id: int, body: FixIn) -> dict:
+        t = call(store.get_track, conn, track_id, settings.grading)
+        g = edits.grid(conn, track_id)
+        grid_in = None
+        if g and g["effective"].get("bpm"):
+            grid_in = {**g["effective"], "music_starts_s": g["analysis"].get("music_starts_s")}
+        loud = body.loudness.model_dump() if body.loudness else None
+        return fixes.plan(t.get("quality"), grid_in, body.align, loud).to_dict()
+
+    @app.post("/api/tracks/{track_id}/fix/plan", tags=["fixes"])
+    def fix_plan(track_id: int, body: FixIn, conn: Conn) -> dict:
+        """What a fix would do, before anything is rendered. Align needs an analysed grid."""
+        return plan_for(conn, track_id, body)
+
+    @app.post("/api/tracks/{track_id}/fix/preview", response_model=Job, tags=["fixes"])
+    def fix_preview(track_id: int, body: FixIn, conn: Conn):
+        """Render a 30 s before/after preview (A/B) of the fix. Poll the job."""
+        call(store.track_path, conn, track_id)
+        return jobs.enqueue(conn, "preview", track_id, body.model_dump())
+
+    @app.post("/api/tracks/{track_id}/fix", response_model=Job, tags=["fixes"])
+    def fix_apply(track_id: int, body: FixIn, conn: Conn):
+        """Write the corrected file (24-bit AIFF), archive the original with the reason,
+        re-check quality and the grid. Poll the job."""
+        call(store.track_path, conn, track_id)
+        if not body.align and not body.loudness:
+            raise HTTPException(422, "nothing to fix: choose align and/or loudness")
+        return jobs.enqueue(conn, "fix", track_id, body.model_dump())
+
+    @app.get("/api/jobs/{job_id}", response_model=Job, tags=["jobs"])
+    def get_job(job_id: int, conn: Conn):
+        j = jobs.get(conn, job_id)
+        if j is None:
+            raise HTTPException(404, "job not found")
+        return j
+
+    @app.get("/api/jobs/{job_id}/files/{name}", tags=["jobs"])
+    def job_file(job_id: int, name: str):
+        """Preview audio written by a job (only that job's own files)."""
+        d = (PipelinePaths(settings.root).state_dir / "previews").resolve()
+        p = (d / name).resolve()
+        if not name.startswith(f"job{job_id}_") or p.parent != d or not p.is_file():
+            raise HTTPException(404, "not found")
+        return FileResponse(p, media_type="audio/flac")
+
+    # ------------------------------------------------------------ archive
+    @app.get("/api/archive", response_model=list[ArchiveEntry], tags=["archive"])
+    def archive(conn: Conn, all: bool = False):
+        """Originals replaced by corrected files (all=true: also restored / deleted)."""
+        return edits.archive_list(conn, include_resolved=all)
+
+    @app.post("/api/archive/{archive_id}/restore", response_model=Job, tags=["archive"])
+    def archive_restore(archive_id: int, conn: Conn):
+        """Undo a fix: bring the original back (the corrected file is archived)."""
+        a = call(edits.archive_entry, conn, archive_id)
+        if a["status"] != "archived":
+            raise HTTPException(422, f"already {a['status']}")
+        return jobs.enqueue(conn, "restore", a["track_id"], {"archive_id": archive_id})
+
+    @app.delete("/api/archive/{archive_id}", response_model=ArchiveEntry, tags=["archive"])
+    def archive_delete(archive_id: int, conn: Conn, confirm: bool = False):
+        """Delete an archived original for good. Requires confirm=true; cannot be undone."""
+        if not confirm:
+            raise HTTPException(422, "permanent delete: repeat with confirm=true")
+        return call(edits.delete_archived, conn, archive_id)
+
+    # ------------------------------------------------------------ knowledge base
+    @app.get("/api/kb", response_model=list[KbArticle], tags=["knowledge"])
+    def kb_list():
+        return [{**a.__dict__, "body": None} for a in kb.articles()]
+
+    @app.get("/api/kb/{slug}", response_model=KbArticle, tags=["knowledge"])
+    def kb_article(slug: str):
+        a = kb.article(slug)
+        if a is None:
+            raise HTTPException(404, "no such article")
+        return a.__dict__
 
     if client_dist and (client_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=client_dist, html=True), name="client")

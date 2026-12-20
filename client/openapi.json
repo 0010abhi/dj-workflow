@@ -558,10 +558,774 @@
      }
     }
    }
+  },
+  "/api/tracks/{track_id}/grid": {
+   "get": {
+    "tags": [
+     "beatgrid"
+    ],
+    "summary": "Get Grid",
+    "description": "Beatgrid + waveform. Empty until analysed: POST .../grid/analyse, then poll.",
+    "operationId": "get_grid_api_tracks__track_id__grid_get",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GridState"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "beatgrid"
+    ],
+    "summary": "Set Grid",
+    "description": "Save your grid (BPM + bar 1). It wins over the analysis and is logged.",
+    "operationId": "set_grid_api_tracks__track_id__grid_put",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GridIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GridState"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "beatgrid"
+    ],
+    "summary": "Reset Grid",
+    "description": "Forget your grid edits; back to the analysed grid.",
+    "operationId": "reset_grid_api_tracks__track_id__grid_delete",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GridState"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/grid/analyse": {
+   "post": {
+    "tags": [
+     "beatgrid"
+    ],
+    "summary": "Analyse Grid",
+    "description": "Queue a whole-track beatgrid analysis (the worker runs it, ~5-10 s).",
+    "operationId": "analyse_grid_api_tracks__track_id__grid_analyse_post",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/fix/plan": {
+   "post": {
+    "tags": [
+     "fixes"
+    ],
+    "summary": "Fix Plan",
+    "description": "What a fix would do, before anything is rendered. Align needs an analysed grid.",
+    "operationId": "fix_plan_api_tracks__track_id__fix_plan_post",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FixIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Fix Plan Api Tracks  Track Id  Fix Plan Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/fix/preview": {
+   "post": {
+    "tags": [
+     "fixes"
+    ],
+    "summary": "Fix Preview",
+    "description": "Render a 30 s before/after preview (A/B) of the fix. Poll the job.",
+    "operationId": "fix_preview_api_tracks__track_id__fix_preview_post",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FixIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/fix": {
+   "post": {
+    "tags": [
+     "fixes"
+    ],
+    "summary": "Fix Apply",
+    "description": "Write the corrected file (24-bit AIFF), archive the original with the reason,\nre-check quality and the grid. Poll the job.",
+    "operationId": "fix_apply_api_tracks__track_id__fix_post",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FixIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/jobs/{job_id}": {
+   "get": {
+    "tags": [
+     "jobs"
+    ],
+    "summary": "Get Job",
+    "operationId": "get_job_api_jobs__job_id__get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/jobs/{job_id}/files/{name}": {
+   "get": {
+    "tags": [
+     "jobs"
+    ],
+    "summary": "Job File",
+    "description": "Preview audio written by a job (only that job's own files).",
+    "operationId": "job_file_api_jobs__job_id__files__name__get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Job Id"
+      }
+     },
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/archive": {
+   "get": {
+    "tags": [
+     "archive"
+    ],
+    "summary": "Archive",
+    "description": "Originals replaced by corrected files (all=true: also restored / deleted).",
+    "operationId": "archive_api_archive_get",
+    "parameters": [
+     {
+      "name": "all",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "All"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ArchiveEntry"
+         },
+         "title": "Response Archive Api Archive Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/archive/{archive_id}/restore": {
+   "post": {
+    "tags": [
+     "archive"
+    ],
+    "summary": "Archive Restore",
+    "description": "Undo a fix: bring the original back (the corrected file is archived).",
+    "operationId": "archive_restore_api_archive__archive_id__restore_post",
+    "parameters": [
+     {
+      "name": "archive_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Archive Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/archive/{archive_id}": {
+   "delete": {
+    "tags": [
+     "archive"
+    ],
+    "summary": "Archive Delete",
+    "description": "Delete an archived original for good. Requires confirm=true; cannot be undone.",
+    "operationId": "archive_delete_api_archive__archive_id__delete",
+    "parameters": [
+     {
+      "name": "archive_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Archive Id"
+      }
+     },
+     {
+      "name": "confirm",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Confirm"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArchiveEntry"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/kb": {
+   "get": {
+    "tags": [
+     "knowledge"
+    ],
+    "summary": "Kb List",
+    "operationId": "kb_list_api_kb_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/KbArticle"
+         },
+         "type": "array",
+         "title": "Response Kb List Api Kb Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/kb/{slug}": {
+   "get": {
+    "tags": [
+     "knowledge"
+    ],
+    "summary": "Kb Article",
+    "operationId": "kb_article_api_kb__slug__get",
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Slug"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/KbArticle"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
   "schemas": {
+   "ArchiveEntry": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "track_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Track Id"
+     },
+     "artist": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artist"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "original_path": {
+      "type": "string",
+      "title": "Original Path"
+     },
+     "archived_path": {
+      "type": "string",
+      "title": "Archived Path"
+     },
+     "replaced_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replaced By"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "operations": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Operations"
+     },
+     "archived_at": {
+      "type": "number",
+      "title": "Archived At"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "archived",
+       "restored",
+       "deleted"
+      ],
+      "title": "Status"
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved At"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "exists": {
+      "type": "boolean",
+      "title": "Exists"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "track_id",
+     "original_path",
+     "archived_path",
+     "replaced_by",
+     "reason",
+     "operations",
+     "archived_at",
+     "status",
+     "exists"
+    ],
+    "title": "ArchiveEntry"
+   },
    "BulkResult": {
     "properties": {
      "tracks": {
@@ -668,7 +1432,11 @@
        "untagged",
        "analysed",
        "mik",
-       "kept"
+       "kept",
+       "grid",
+       "fixed",
+       "restored",
+       "archived"
       ],
       "title": "Kind"
      },
@@ -722,6 +1490,199 @@
     ],
     "title": "Event"
    },
+   "Features": {
+    "properties": {
+     "mik": {
+      "type": "boolean",
+      "title": "Mik",
+      "description": "Mixed In Key enabled (mik.enabled in djpipe.yaml)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mik"
+    ],
+    "title": "Features"
+   },
+   "FixIn": {
+    "properties": {
+     "align": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "pad",
+         "trim"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Align",
+      "description": "Align bar 1 to the grid"
+     },
+     "loudness": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LoudnessIn"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Loudness / peak correction"
+     }
+    },
+    "type": "object",
+    "title": "FixIn"
+   },
+   "GridIn": {
+    "properties": {
+     "bpm": {
+      "type": "number",
+      "maximum": 250.0,
+      "minimum": 40.0,
+      "title": "Bpm"
+     },
+     "downbeat_s": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Downbeat S",
+      "description": "Where bar 1 starts, seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "bpm",
+     "downbeat_s"
+    ],
+    "title": "GridIn"
+   },
+   "GridState": {
+    "properties": {
+     "analysis": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Analysis",
+      "description": "audio.gridmap output: bpm, downbeat, verdict, drift, waveform"
+     },
+     "analysed_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Analysed At"
+     },
+     "stale": {
+      "type": "boolean",
+      "title": "Stale",
+      "description": "The file changed since the analysis",
+      "default": false
+     },
+     "user": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "User",
+      "description": "Your grid, when you set one"
+     },
+     "effective": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective",
+      "description": "Grid in use: yours or analysed"
+     },
+     "job": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Job"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Latest grid job (poll it while running)"
+     }
+    },
+    "type": "object",
+    "title": "GridState"
+   },
+   "GridSummary": {
+    "properties": {
+     "verdict": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "tight",
+         "loose",
+         "off_grid",
+         "unknown"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verdict"
+     },
+     "bpm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bpm"
+     },
+     "wander_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wander Ms"
+     },
+     "edited": {
+      "type": "boolean",
+      "title": "Edited",
+      "description": "You set the grid yourself",
+      "default": false
+     }
+    },
+    "type": "object",
+    "title": "GridSummary"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -734,6 +1695,164 @@
     },
     "type": "object",
     "title": "HTTPValidationError"
+   },
+   "Job": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "grid",
+       "fix",
+       "preview",
+       "restore"
+      ],
+      "title": "Kind"
+     },
+     "track_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Track Id"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "error"
+      ],
+      "title": "Status"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "created_at": {
+      "type": "number",
+      "title": "Created At"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "track_id",
+     "params",
+     "status",
+     "created_at"
+    ],
+    "title": "Job",
+    "description": "Work done by the worker process (the API only queues it)."
+   },
+   "KbArticle": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "order": {
+      "type": "integer",
+      "title": "Order"
+     },
+     "icon": {
+      "type": "string",
+      "title": "Icon"
+     },
+     "issues": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Issues",
+      "description": "Quality issue codes this article explains",
+      "default": []
+     },
+     "body": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Body",
+      "description": "Markdown; only in /api/kb/{slug}"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "title",
+     "summary",
+     "order",
+     "icon"
+    ],
+    "title": "KbArticle"
    },
    "Library": {
     "properties": {
@@ -775,6 +1894,9 @@
      "root": {
       "type": "string",
       "title": "Root"
+     },
+     "features": {
+      "$ref": "#/components/schemas/Features"
      }
     },
     "type": "object",
@@ -782,9 +1904,37 @@
      "tracks",
      "vocab",
      "colors",
-     "root"
+     "root",
+     "features"
     ],
     "title": "Library"
+   },
+   "LoudnessIn": {
+    "properties": {
+     "target_lufs": {
+      "type": "number",
+      "maximum": -5.0,
+      "minimum": -16.0,
+      "title": "Target Lufs",
+      "default": -9.0
+     },
+     "ceiling_dbtp": {
+      "type": "number",
+      "maximum": -0.1,
+      "minimum": -3.0,
+      "title": "Ceiling Dbtp",
+      "default": -1.0
+     },
+     "max_limit_db": {
+      "type": "number",
+      "maximum": 6.0,
+      "minimum": 0.0,
+      "title": "Max Limit Db",
+      "default": 3.0
+     }
+    },
+    "type": "object",
+    "title": "LoudnessIn"
    },
    "Mik": {
     "properties": {
@@ -1428,6 +2578,17 @@
       "title": "Kind",
       "description": "acapellas are kept apart",
       "default": "track"
+     },
+     "grid": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GridSummary"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Beatgrid check, once analysed"
      },
      "preferred": {
       "type": "boolean",

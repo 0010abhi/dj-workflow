@@ -28,7 +28,7 @@ const COLUMNS: Column[] = [
   { key: 'tags', label: 'My Tags', width: 'minmax(100px, 1.2fr)' },
   { key: 'source', label: 'From', width: 'minmax(110px, 1.1fr)' },
 ]
-const GRID = COLUMNS.map((c) => c.width).join(' ')
+
 const ROW_H = 34
 const OVERSCAN = 12
 
@@ -42,9 +42,12 @@ interface Props {
   onSelect: (ids: Set<number>, focusId: number) => void
   onPlay: (t: Track) => void
   onRate: (t: Track, rating: number) => void
+  mik: boolean
 }
 
 export function TrackTable(p: Props) {
+  const cols = p.mik ? COLUMNS : COLUMNS.filter((c) => c.key !== 'energy')
+  const GRID = cols.map((c) => c.width).join(' ')
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(800)
@@ -92,7 +95,7 @@ export function TrackTable(p: Props) {
   return (
     <div className="table">
       <div className="thead" style={{ gridTemplateColumns: GRID }}>
-        {COLUMNS.map((c) => {
+        {cols.map((c) => {
           const sortable = c.key !== 'tags' && c.key !== 'color'
           const active = p.sort.key === c.key
           return (
@@ -144,11 +147,17 @@ export function TrackTable(p: Props) {
                 </div>
                 <div className="td muted">{t.artist}</div>
                 <div className="td muted">{t.genre}</div>
-                <div className="td num">{t.bpm ? t.bpm.toFixed(t.bpm % 1 ? 1 : 0) : ''}</div>
-                <div className="td">{camelot(t)}</div>
-                <div className="td">
-                  <EnergyBar energy={t.mik?.energy} />
+                <div className="td num" title={t.grid ? `Beatgrid: ${t.grid.verdict ?? 'not checked'}${t.grid.edited ? ' (edited by you)' : ''}` : undefined}>
+                  {t.grid?.verdict === 'off_grid' && <span className="grid-warn">≈</span>}
+                  {t.grid?.edited && <span className="grid-edited">✎</span>}
+                  {t.bpm ? t.bpm.toFixed(t.bpm % 1 ? 1 : 0) : ''}
                 </div>
+                <div className="td">{camelot(t)}</div>
+                {p.mik && (
+                  <div className="td">
+                    <EnergyBar energy={t.mik?.energy} />
+                  </div>
+                )}
                 <div className="td">
                   <GradeBadge
                     grade={t.quality?.club}

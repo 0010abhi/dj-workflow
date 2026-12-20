@@ -263,3 +263,55 @@ djpipe production "/Volumes/<Drive>/Music Production Archive" "/path/Some Notes.
 All counts are for unique DJ tracks only: hidden duplicates and acapellas are left out.
 
 Typical order after a big import: `djpipe ingest --apply`, then `djpipe quality`, then `djpipe report`. After that, review the Duplicates view in the app.
+
+## Beatgrids, fixes and the archive
+
+### Services
+`djpipe serve` starts two processes:
+- **the API**, which stays light;
+- **a worker** (`djpipe worker`), which does the heavy audio work.
+
+They talk through the `jobs` table in catalog.db. Use `djpipe serve --no-worker` and run `djpipe worker` separately if you want them apart, for example in Docker later.
+
+### CLI
+```bash
+djpipe grid                 # beatgrid check for every track (resumable); --force to redo, -n N to try
+djpipe worker               # run the job worker alone
+```
+
+### Grid analysis
+The analysis lives in `audio/gridmap.py`:
+1. librosa's tracker gives a rough tempo.
+2. The exact grid comes from the **kick**: the low-band onset is folded over one beat for every candidate tempo ±2 BPM. Whole and half BPMs, and the file's BPM tag, are preferred when they fit, and the tag also decides the octave (87 vs 174).
+3. Phase is calibrated for the detector's 9 ms lag (`ONSET_LAG_S`).
+
+The verdict compares the median kick-to-grid distance and the drift over ~6 s windows:
+- **tight**: 10 ms or less
+- **loose**: 25 ms or less
+- **off_grid**: more than that
+
+### API
+| Call | Does |
+|---|---|
+| `GET /api/tracks/{id}/grid` | analysis + waveform + your grid + latest job |
+| `POST /api/tracks/{id}/grid/analyse` | queue analysis → job |
+| `PUT /api/tracks/{id}/grid` `{bpm, downbeat_s}` | your grid (logged as a `grid` event) |
+| `DELETE /api/tracks/{id}/grid` | back to the analysed grid |
+| `POST /api/tracks/{id}/fix/plan` `{align: pad\|trim, loudness: {target_lufs, ceiling_dbtp, max_limit_db}}` | what would happen; nothing is rendered |
+| `POST /api/tracks/{id}/fix/preview` | 30 s A/B FLACs → `GET /api/jobs/{id}/files/{name}` |
+| `POST /api/tracks/{id}/fix` | corrected 24-bit AIFF; the original goes to `07_Archive/<date>/…`; quality and grid are re-checked |
+| `GET /api/jobs/{id}` | poll a job |
+| `GET /api/archive` · `POST /api/archive/{id}/restore` · `DELETE /api/archive/{id}?confirm=true` | archive |
+| `GET /api/kb` · `GET /api/kb/{slug}` | knowledge base (`src/djpipe/kb/*.md`) |
+
+AIFF tracks play in the browser through a cached FLAC proxy (`.djpipe/proxies/`).
+
+### Client checklist
+1. Select a track and press **📏 Beatgrid & fix**. The analysis runs on first open.
+2. Check the overview and the drift strip: green means on the grid, yellow and red mean drift.
+3. **Play view** with "Click on beats" on: the clicks should land on the kicks.
+4. Move bar 1 (◀ beat / ±10 ms / ±1 / Set at playhead), adjust BPM (×2, ×½, Whole), then **Save grid**. The Activity tab shows a `grid` event.
+5. Fix: tick Align and/or Loudness. The plan updates; then **Preview A/B**, switch A and B while it plays, and **Apply**.
+6. **Archive** shows the original with the reason. Try **Restore original**, and **Delete for good…** (it asks twice).
+7. **📖** (top left) opens the knowledge book. A "📖 Why does this matter?" link under an issue on the Quality tab opens the right article.
+8. With `mik: enabled: false` in djpipe.yaml, the Energy column, filters and MIK panels disappear, and `djpipe mik …` steps aside.

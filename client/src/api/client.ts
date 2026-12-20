@@ -60,3 +60,54 @@ export const productionApi = {
   items: () => req<ProductionItem[]>('/api/production'),
   audioUrl: (path: string) => `/api/production/audio?path=${encodeURIComponent(path)}`,
 }
+
+export type Job = components['schemas']['Job']
+export type GridState = components['schemas']['GridState']
+export type FixIn = components['schemas']['FixIn']
+export type ArchiveEntry = components['schemas']['ArchiveEntry']
+export type KbArticle = components['schemas']['KbArticle']
+export type GridSummary = components['schemas']['GridSummary']
+
+const post = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+export const gridApi = {
+  get: (id: number) => req<GridState>(`/api/tracks/${id}/grid`),
+  analyse: (id: number) => req<Job>(`/api/tracks/${id}/grid/analyse`, { method: 'POST' }),
+  save: (id: number, bpm: number, downbeat_s: number) =>
+    req<GridState>(`/api/tracks/${id}/grid`, { ...post({ bpm, downbeat_s }), method: 'PUT' }),
+  reset: (id: number) => req<GridState>(`/api/tracks/${id}/grid`, { method: 'DELETE' }),
+}
+
+export const fixApi = {
+  plan: (id: number, body: FixIn) => req<Record<string, any>>(`/api/tracks/${id}/fix/plan`, post(body)),
+  preview: (id: number, body: FixIn) => req<Job>(`/api/tracks/${id}/fix/preview`, post(body)),
+  apply: (id: number, body: FixIn) => req<Job>(`/api/tracks/${id}/fix`, post(body)),
+  job: (id: number) => req<Job>(`/api/jobs/${id}`),
+  fileUrl: (jobId: number, name: string) => `/api/jobs/${jobId}/files/${encodeURIComponent(name)}`,
+}
+
+/** Poll a job until it finishes. */
+export async function waitForJob(job: Job, onTick?: (j: Job) => void, everyMs = 800): Promise<Job> {
+  let j = job
+  while (j.status === 'queued' || j.status === 'running') {
+    await new Promise((r) => setTimeout(r, everyMs))
+    j = await fixApi.job(j.id)
+    onTick?.(j)
+  }
+  return j
+}
+
+export const archiveApi = {
+  list: () => req<ArchiveEntry[]>('/api/archive'),
+  restore: (id: number) => req<Job>(`/api/archive/${id}/restore`, { method: 'POST' }),
+  remove: (id: number) => req<ArchiveEntry>(`/api/archive/${id}?confirm=true`, { method: 'DELETE' }),
+}
+
+export const kbApi = {
+  list: () => req<KbArticle[]>('/api/kb'),
+  get: (slug: string) => req<KbArticle>(`/api/kb/${slug}`),
+}

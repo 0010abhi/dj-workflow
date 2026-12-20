@@ -6,7 +6,7 @@ builds from these classes into TypeScript types, so the two sides can't drift ap
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -78,6 +78,13 @@ class Versions(BaseModel):
     variants: list[int] = Field([], description="Kept copy of each other version of the song")
 
 
+class GridSummary(BaseModel):
+    verdict: Literal["tight", "loose", "off_grid", "unknown"] | None = None
+    bpm: float | None = None
+    wander_ms: float | None = None
+    edited: bool = Field(False, description="You set the grid yourself")
+
+
 class Track(BaseModel):
     id: int
     path: str = Field(description="The file in 00_Legacy_Inbox")
@@ -105,6 +112,7 @@ class Track(BaseModel):
     quality: Quality | None = Field(None, description="null until `djpipe quality` ran")
     mik: Mik | None = Field(None, description="null until `djpipe mik import` ran")
     kind: Literal["track", "acapella"] = Field("track", description="acapellas are kept apart")
+    grid: GridSummary | None = Field(None, description="Beatgrid check, once analysed")
     preferred: bool = Field(False, description="You chose this copy with 'Keep this one'")
     versions: Versions | None = Field(None, description="Only in /api/library responses")
 
@@ -119,6 +127,7 @@ class Library(BaseModel):
     vocab: dict[str, list[TagCount]] = Field(description="category -> tags in use")
     colors: list[Color]
     root: str
+    features: Features
 
 
 class Event(BaseModel):
@@ -127,7 +136,18 @@ class Event(BaseModel):
     ts: float
     actor: Literal["pipeline", "user"]
     kind: Literal[
-        "ingested", "duplicate", "edited", "tagged", "untagged", "analysed", "mik", "kept"
+        "ingested",
+        "duplicate",
+        "edited",
+        "tagged",
+        "untagged",
+        "analysed",
+        "mik",
+        "kept",
+        "grid",
+        "fixed",
+        "restored",
+        "archived",
     ]
     summary: str
     detail: dict | None = None
@@ -190,3 +210,79 @@ class ProductionItem(BaseModel):
     files: int
     modified: float
     audio: list[str] = Field([], description="Previewable audio files (samples folders)")
+
+
+class Features(BaseModel):
+    mik: bool = Field(description="Mixed In Key enabled (mik.enabled in djpipe.yaml)")
+
+
+class Job(BaseModel):
+    """Work done by the worker process (the API only queues it)."""
+
+    id: int
+    kind: Literal["grid", "fix", "preview", "restore"]
+    track_id: int | None
+    params: dict[str, Any]
+    status: Literal["queued", "running", "done", "error"]
+    result: dict[str, Any] | None = None
+    error: str | None = None
+    created_at: float
+    started_at: float | None = None
+    finished_at: float | None = None
+
+
+class GridIn(BaseModel):
+    bpm: float = Field(ge=40, le=250)
+    downbeat_s: float = Field(ge=0, description="Where bar 1 starts, seconds")
+
+
+class GridState(BaseModel):
+    analysis: dict[str, Any] | None = Field(
+        None, description="audio.gridmap output: bpm, downbeat, verdict, drift, waveform"
+    )
+    analysed_at: float | None = None
+    stale: bool = Field(False, description="The file changed since the analysis")
+    user: dict[str, Any] | None = Field(None, description="Your grid, when you set one")
+    effective: dict[str, Any] | None = Field(None, description="Grid in use: yours or analysed")
+    job: Job | None = Field(None, description="Latest grid job (poll it while running)")
+
+
+class LoudnessIn(BaseModel):
+    target_lufs: float = Field(-9.0, ge=-16, le=-5)
+    ceiling_dbtp: float = Field(-1.0, ge=-3, le=-0.1)
+    max_limit_db: float = Field(3.0, ge=0, le=6)
+
+
+class FixIn(BaseModel):
+    align: Literal["pad", "trim"] | None = Field(None, description="Align bar 1 to the grid")
+    loudness: LoudnessIn | None = Field(None, description="Loudness / peak correction")
+
+
+class ArchiveEntry(BaseModel):
+    id: int
+    track_id: int | None
+    artist: str | None = None
+    title: str | None = None
+    original_path: str
+    archived_path: str
+    replaced_by: str | None
+    reason: str
+    operations: dict[str, Any]
+    archived_at: float
+    status: Literal["archived", "restored", "deleted"]
+    resolved_at: float | None = None
+    size: int | None = None
+    exists: bool
+
+
+class KbArticle(BaseModel):
+    slug: str
+    title: str
+    summary: str
+    order: int
+    icon: str
+    issues: list[str] = Field([], description="Quality issue codes this article explains")
+    body: str | None = Field(None, description="Markdown; only in /api/kb/{slug}")
+
+
+Library.model_rebuild()

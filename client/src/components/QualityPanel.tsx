@@ -45,9 +45,19 @@ function measurementRows(m: Record<string, unknown>): Row[] {
   return rows
 }
 
-export function QualityPanel({ track }: { track: Track }) {
+export function QualityPanel({
+  track,
+  mik = true,
+  why = {},
+  onOpenKb,
+}: {
+  track: Track
+  mik?: boolean
+  why?: Record<string, string>
+  onOpenKb?: (slug: string) => void
+}) {
   const q = track.quality
-  const mik = track.mik
+  const mikData = track.mik
   return (
     <div className="quality">
       {!q ? (
@@ -85,6 +95,11 @@ export function QualityPanel({ track }: { track: Track }) {
                   <div>
                     <div>{i.message}</div>
                     {i.fix && <div className="issue-fix">→ {i.fix}</div>}
+                    {why[i.code] && onOpenKb && (
+                      <button className="linkish small" onClick={() => onOpenKb(why[i.code])}>
+                        📖 Why does this matter?
+                      </button>
+                    )}
                   </div>
                 </li>
               ))}
@@ -109,16 +124,16 @@ export function QualityPanel({ track }: { track: Track }) {
         </>
       )}
 
-      <div className="section-title">Mixed In Key</div>
-      {mik?.by_mik ? (
+      {mik && <div className="section-title">Mixed In Key</div>}
+      {!mik ? null : track.mik?.by_mik ? (
         <div className="mik">
           <div className="mik-row">
             <span className="mik-key">{camelot(track)}</span>
-            <EnergyBar energy={mik.energy} />
+            <EnergyBar energy={mikData?.energy} />
           </div>
-          {mik.cues.length > 0 && (
+          {(mikData?.cues.length ?? 0) > 0 && (
             <div className="cues">
-              {mik.cues.map((c, k) => (
+              {mikData!.cues.map((c, k) => (
                 <span key={k} className="cue" title={c.name}>
                   {mmss(c.time_s)}
                 </span>

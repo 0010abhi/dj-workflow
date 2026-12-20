@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import shutil
 from importlib import resources
 from pathlib import Path
@@ -25,6 +26,19 @@ mik_app = typer.Typer(
     help="Mixed In Key: what's analysed, what isn't, read results back.", no_args_is_help=True
 )
 app.add_typer(mik_app, name="mik")
+
+
+@mik_app.callback()
+def _mik_enabled() -> None:
+    """Mixed In Key is optional: with `mik: enabled: false` these commands step aside."""
+    if not load_config().mik.enabled:
+        console.print(
+            "Mixed In Key is turned off (mik.enabled: false in djpipe.yaml). Everything else "
+            "in the pipeline works without it; see the 'How this pipeline works' article."
+        )
+        raise typer.Exit(0)
+
+
 console = Console()
 
 ConfigOpt = Annotated[Path | None, typer.Option("--config", "-c", help="Path to djpipe.yaml")]
@@ -291,9 +305,15 @@ def serve(
     quiet: Annotated[
         bool, typer.Option("--quiet", "-q", help="Hide the per-request log lines.")
     ] = False,
+    worker: Annotated[
+        bool, typer.Option("--worker/--no-worker", help="Also run a worker for heavy jobs.")
+    ] = True,
     config: ConfigOpt = None,
 ) -> None:
     """Open the library web app (http://127.0.0.1:8765): browse, play, tag, see each track's trail."""
+    import atexit
+    import subprocess
+    import sys
     import threading
     import webbrowser
 
@@ -311,10 +331,78 @@ def serve(
             "[yellow]client not built[/]: run [bold]npm install && npm run build[/] in client/, "
             "or [bold]npm run dev[/] there for live reload (proxies /api to this server)."
         )
+    if worker:  # its own process: heavy audio work never blocks the API
+        cmd = [sys.executable, "-m", "djpipe.cli", "worker"]
+        if config:
+            cmd += ["--config", str(config)]
+        proc = subprocess.Popen(cmd)
+        atexit.register(proc.terminate)
+        console.print(f"Worker started (pid {proc.pid}) for beatgrids, previews and fixes.")
     console.print(f"Library at [bold]{url}[/]  (Ctrl+C to stop)")
     if open_browser:
         threading.Timer(1.0, webbrowser.open, args=(url,)).start()
     uvicorn.run(api, host="127.0.0.1", port=port, log_level="warning" if quiet else "info")
+
+
+@app.command("worker")
+def worker_cmd(config: ConfigOpt = None) -> None:
+    """Run the job worker on its own (beatgrids, previews, fixes, restores). `serve` starts one."""
+    import logging
+
+    from djpipe.worker.runner import run_forever
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s worker  %(message)s",
+                        datefmt="%H:%M:%S")  # fmt: skip
+    with contextlib.suppress(KeyboardInterrupt):
+        run_forever(load_config(config))
+
+
+@app.command()
+def grid(
+    limit: Annotated[int | None, typer.Option("--limit", "-n", help="Only N tracks.")] = None,
+    force: Annotated[bool, typer.Option("--force", help="Re-analyse every track.")] = False,
+    workers: Annotated[int, typer.Option("--workers", "-w")] = 4,
+    config: ConfigOpt = None,
+) -> None:
+    """Beatgrid check for the whole library: finds off-grid tracks (live drums, tempo drift,
+    pitched copies). Results show in the app's Beatgrid tab and the 'Off grid' filter."""
+    from collections import Counter
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
+    from djpipe.audio import gridmap
+    from djpipe.library import edits, store
+
+    settings = load_config(config)
+    conn = store.connect(PipelinePaths(settings.root).catalog_db)
+    edits.ensure(conn)
+    done = {r[0]: r[1] for r in conn.execute("SELECT track_id, file_size FROM lib_grid")}
+    todo = [
+        (r[0], Path(r[1]), r[2])
+        for r in conn.execute("SELECT id, path, bpm FROM lib_tracks WHERE kind = 'track'")
+        if force or r[0] not in done
+    ]
+    todo = [t for t in todo if t[1].is_file()][: limit or None]
+    verdicts: Counter = Counter()
+    with (
+        Progress(
+            TextColumn("[bold]grid"), BarColumn(), MofNCompleteColumn(), console=console
+        ) as bar,
+        ProcessPoolExecutor(max_workers=workers) as pool,
+    ):
+        task = bar.add_task("grid", total=len(todo))
+        futs = {pool.submit(gridmap.analyse, p, bpm): (tid, p) for tid, p, bpm in todo}
+        for f in as_completed(futs):
+            tid, p = futs[f]
+            try:
+                data = f.result()
+                edits.save_grid(conn, tid, p.stat().st_size, data)
+                verdicts[data.get("verdict") or "no beat"] += 1
+            except Exception as e:  # one bad file must not stop the run
+                verdicts["error"] += 1
+                console.print(f"[red]error[/] {p.name}: {e}")
+            bar.advance(task)
+    conn.close()
+    console.print("  ".join(f"{k}: [bold]{v}[/]" for k, v in verdicts.most_common()))
 
 
 @app.command()

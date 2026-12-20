@@ -10,6 +10,10 @@ const ICON: Record<ActivityEvent['kind'], string> = {
   analysed: '◎',
   mik: '♪',
   kept: '★',
+  grid: '📏',
+  fixed: '⚒',
+  restored: '↺',
+  archived: '🗄',
 }
 
 /** Activity trail. With onOpen, it's the library-wide feed and each entry names its track. */
