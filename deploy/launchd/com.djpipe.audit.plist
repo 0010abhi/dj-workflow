@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Nightly Phase 1 batch audit (PRD 2.2: run when not live-mixing).
+     Install:  ./deploy/install_launchd.sh      Remove: launchctl bootout gui/$(id -u)/com.djpipe.audit -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.djpipe.audit</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__DJPIPE_BIN__</string>
+    <string>audit</string>
+    <string>--apply</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>__HOME__/.local/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>0</integer></dict>
+  <key>LowPriorityIO</key><true/>
+  <key>Nice</key><integer>10</integer>
+  <key>StandardOutPath</key><string>__HOME__/Music/DJ_Pipeline/.djpipe/audit.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Music/DJ_Pipeline/.djpipe/audit.log</string>
+</dict>
+</plist>

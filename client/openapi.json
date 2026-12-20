@@ -1,0 +1,1698 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "djpipe library",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/library": {
+   "get": {
+    "tags": [
+     "library"
+    ],
+    "summary": "Library",
+    "description": "Everything the app needs on load: all tracks (with tags + origins) and tag vocabulary.",
+    "operationId": "library_api_library_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Library"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sync": {
+   "post": {
+    "tags": [
+     "library"
+    ],
+    "summary": "Sync",
+    "description": "Add tracks ingested since the server started.",
+    "operationId": "sync_api_sync_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SyncResult"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/mik/import": {
+   "post": {
+    "tags": [
+     "library"
+    ],
+    "summary": "Mik Import",
+    "description": "Re-read Mixed In Key's key / energy / cue tags from files changed since last time.",
+    "operationId": "mik_import_api_mik_import_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MikImportResult"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}": {
+   "get": {
+    "tags": [
+     "tracks"
+    ],
+    "summary": "Get Track",
+    "operationId": "get_track_api_tracks__track_id__get",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Track"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "tracks"
+    ],
+    "summary": "Patch Track",
+    "description": "Edit fields; every change is written to the track's activity trail.",
+    "operationId": "patch_track_api_tracks__track_id__patch",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrackPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Track"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/tags": {
+   "post": {
+    "tags": [
+     "tags"
+    ],
+    "summary": "Add Tag",
+    "operationId": "add_tag_api_tracks__track_id__tags_post",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TagIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Track"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "tags"
+    ],
+    "summary": "Remove Tag",
+    "operationId": "remove_tag_api_tracks__track_id__tags_delete",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Category"
+      }
+     },
+     {
+      "name": "tag",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Tag"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Track"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/production": {
+   "get": {
+    "tags": [
+     "production"
+    ],
+    "summary": "Production Items",
+    "description": "Projects, sample folders and notes copied with `djpipe production`.",
+    "operationId": "production_items_api_production_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProductionItem"
+         },
+         "type": "array",
+         "title": "Response Production Items Api Production Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/production/audio": {
+   "get": {
+    "tags": [
+     "production"
+    ],
+    "summary": "Production Audio",
+    "description": "Stream a sample from 06_Production (nothing outside it is served).",
+    "operationId": "production_audio_api_production_audio_get",
+    "parameters": [
+     {
+      "name": "path",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Path"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/keep": {
+   "post": {
+    "tags": [
+     "tracks"
+    ],
+    "summary": "Keep",
+    "description": "Keep this copy in All Tracks instead of its duplicates (your listening wins).",
+    "operationId": "keep_api_tracks__track_id__keep_post",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Library"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tags/bulk": {
+   "post": {
+    "tags": [
+     "tags"
+    ],
+    "summary": "Bulk Tag",
+    "description": "Add or remove one tag on many tracks (multi-select in the app).",
+    "operationId": "bulk_tag_api_tags_bulk_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BulkTagIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BulkResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/events": {
+   "get": {
+    "tags": [
+     "activity"
+    ],
+    "summary": "Track Events",
+    "operationId": "track_events_api_tracks__track_id__events_get",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Event"
+         },
+         "title": "Response Track Events Api Tracks  Track Id  Events Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/events": {
+   "get": {
+    "tags": [
+     "activity"
+    ],
+    "summary": "All Events",
+    "description": "Library-wide activity feed, newest first.",
+    "operationId": "all_events_api_events_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 200,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Event"
+         },
+         "title": "Response All Events Api Events Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tracks/{track_id}/audio": {
+   "get": {
+    "tags": [
+     "tracks"
+    ],
+    "summary": "Audio",
+    "description": "Stream the inbox file. Supports Range requests so the player can seek.",
+    "operationId": "audio_api_tracks__track_id__audio_get",
+    "parameters": [
+     {
+      "name": "track_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Track Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "audio/*": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "BulkResult": {
+    "properties": {
+     "tracks": {
+      "items": {
+       "$ref": "#/components/schemas/Track"
+      },
+      "type": "array",
+      "title": "Tracks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tracks"
+    ],
+    "title": "BulkResult"
+   },
+   "BulkTagIn": {
+    "properties": {
+     "category": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Category"
+     },
+     "tag": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Tag"
+     },
+     "track_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Track Ids"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "add",
+       "remove"
+      ],
+      "title": "Action",
+      "default": "add"
+     }
+    },
+    "type": "object",
+    "required": [
+     "category",
+     "tag",
+     "track_ids"
+    ],
+    "title": "BulkTagIn"
+   },
+   "Cue": {
+    "properties": {
+     "time_s": {
+      "type": "number",
+      "title": "Time S"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "time_s"
+    ],
+    "title": "Cue"
+   },
+   "Event": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "track_id": {
+      "type": "integer",
+      "title": "Track Id"
+     },
+     "ts": {
+      "type": "number",
+      "title": "Ts"
+     },
+     "actor": {
+      "type": "string",
+      "enum": [
+       "pipeline",
+       "user"
+      ],
+      "title": "Actor"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "ingested",
+       "duplicate",
+       "edited",
+       "tagged",
+       "untagged",
+       "analysed",
+       "mik",
+       "kept"
+      ],
+      "title": "Kind"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     },
+     "artist": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artist"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "track_id",
+     "ts",
+     "actor",
+     "kind",
+     "summary"
+    ],
+    "title": "Event"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Library": {
+    "properties": {
+     "tracks": {
+      "items": {
+       "$ref": "#/components/schemas/Track"
+      },
+      "type": "array",
+      "title": "Tracks"
+     },
+     "vocab": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/TagCount"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Vocab",
+      "description": "category -> tags in use"
+     },
+     "colors": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "pink",
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "aqua",
+        "blue",
+        "purple"
+       ]
+      },
+      "type": "array",
+      "title": "Colors"
+     },
+     "root": {
+      "type": "string",
+      "title": "Root"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tracks",
+     "vocab",
+     "colors",
+     "root"
+    ],
+    "title": "Library"
+   },
+   "Mik": {
+    "properties": {
+     "key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key",
+      "description": "Camelot, e.g. 8A"
+     },
+     "energy": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Energy"
+     },
+     "cues": {
+      "items": {
+       "$ref": "#/components/schemas/Cue"
+      },
+      "type": "array",
+      "title": "Cues",
+      "default": []
+     },
+     "by_mik": {
+      "type": "boolean",
+      "title": "By Mik",
+      "description": "MIK's own markers were found (not just a key tag)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "by_mik"
+    ],
+    "title": "Mik",
+    "description": "What Mixed In Key wrote into the file."
+   },
+   "MikImportResult": {
+    "properties": {
+     "read": {
+      "type": "integer",
+      "title": "Read"
+     },
+     "unchanged": {
+      "type": "integer",
+      "title": "Unchanged"
+     },
+     "with_mik": {
+      "type": "integer",
+      "title": "With Mik"
+     },
+     "new_results": {
+      "type": "integer",
+      "title": "New Results"
+     },
+     "missing": {
+      "type": "integer",
+      "title": "Missing"
+     }
+    },
+    "type": "object",
+    "required": [
+     "read",
+     "unchanged",
+     "with_mik",
+     "new_results",
+     "missing"
+    ],
+    "title": "MikImportResult"
+   },
+   "Origin": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "folder": {
+      "type": "string",
+      "title": "Folder",
+      "description": "Source folder name + sub-folders, e.g. 'dj-music/DJ /HOUSE'"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "copied",
+       "duplicate"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "path",
+     "folder",
+     "status"
+    ],
+    "title": "Origin",
+    "description": "A place on disk this track was found (the copied original, or identical duplicates)."
+   },
+   "ProductionItem": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "title": "Path",
+      "description": "Relative to 06_Production; id for audio previews"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "logic_project",
+       "ableton_project",
+       "ableton_library",
+       "samples",
+       "notes",
+       "archive"
+      ],
+      "title": "Kind"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "description": "Where it came from: a drive name, or Mac"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     },
+     "files": {
+      "type": "integer",
+      "title": "Files"
+     },
+     "modified": {
+      "type": "number",
+      "title": "Modified"
+     },
+     "audio": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Audio",
+      "description": "Previewable audio files (samples folders)",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "path",
+     "name",
+     "kind",
+     "source",
+     "size",
+     "files",
+     "modified"
+    ],
+    "title": "ProductionItem",
+    "description": "A project, sample folder, archive or note in 06_Production."
+   },
+   "Quality": {
+    "properties": {
+     "analysed_at": {
+      "type": "number",
+      "title": "Analysed At"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "club": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "A",
+         "B",
+         "C",
+         "D"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Club",
+      "description": "A club-ready .. D replace the file"
+     },
+     "set": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "A",
+         "B",
+         "C",
+         "D"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Set",
+      "description": "Same scale, for YouTube / Mixcloud sets"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/QualityIssue"
+      },
+      "type": "array",
+      "title": "Issues",
+      "default": []
+     },
+     "measurements": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Measurements",
+      "description": "Raw analysis numbers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "analysed_at",
+     "summary"
+    ],
+    "title": "Quality",
+    "description": "Club / set-upload grades, computed from stored measurements with djpipe.yaml `grading:`."
+   },
+   "QualityIssue": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code",
+      "description": "e.g. low_band, transcode, clipping, bass_phase, abrupt_end"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "bad",
+       "warn",
+       "info"
+      ],
+      "title": "Severity"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "fix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fix"
+     },
+     "club_cap": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B",
+       "C",
+       "D"
+      ],
+      "title": "Club Cap",
+      "description": "Best club grade this issue allows"
+     },
+     "set_cap": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B",
+       "C",
+       "D"
+      ],
+      "title": "Set Cap",
+      "description": "Best set-upload grade this issue allows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "severity",
+     "message",
+     "club_cap",
+     "set_cap"
+    ],
+    "title": "QualityIssue"
+   },
+   "SyncResult": {
+    "properties": {
+     "added": {
+      "type": "integer",
+      "title": "Added"
+     }
+    },
+    "type": "object",
+    "required": [
+     "added"
+    ],
+    "title": "SyncResult"
+   },
+   "Tag": {
+    "properties": {
+     "category": {
+      "type": "string",
+      "title": "Category",
+      "description": "My Tag column, e.g. Vibe / Situation"
+     },
+     "tag": {
+      "type": "string",
+      "title": "Tag"
+     }
+    },
+    "type": "object",
+    "required": [
+     "category",
+     "tag"
+    ],
+    "title": "Tag"
+   },
+   "TagCount": {
+    "properties": {
+     "tag": {
+      "type": "string",
+      "title": "Tag"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tag",
+     "count"
+    ],
+    "title": "TagCount"
+   },
+   "TagIn": {
+    "properties": {
+     "category": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Category"
+     },
+     "tag": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Tag"
+     }
+    },
+    "type": "object",
+    "required": [
+     "category",
+     "tag"
+    ],
+    "title": "TagIn"
+   },
+   "Track": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "path": {
+      "type": "string",
+      "title": "Path",
+      "description": "The file in 00_Legacy_Inbox"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "sha1": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sha1"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "artist": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artist"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "album": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Album"
+     },
+     "genre": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Genre"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     },
+     "bpm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bpm"
+     },
+     "musical_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Musical Key"
+     },
+     "codec": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Codec"
+     },
+     "bitrate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bitrate"
+     },
+     "meta_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meta Source",
+      "description": "tags | filename | llm"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     },
+     "rating": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 0.0,
+      "title": "Rating",
+      "default": 0
+     },
+     "color": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "pink",
+         "red",
+         "orange",
+         "yellow",
+         "green",
+         "aqua",
+         "blue",
+         "purple"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Color"
+     },
+     "added_at": {
+      "type": "number",
+      "title": "Added At"
+     },
+     "updated_at": {
+      "type": "number",
+      "title": "Updated At"
+     },
+     "tags": {
+      "items": {
+       "$ref": "#/components/schemas/Tag"
+      },
+      "type": "array",
+      "title": "Tags",
+      "default": []
+     },
+     "origins": {
+      "items": {
+       "$ref": "#/components/schemas/Origin"
+      },
+      "type": "array",
+      "title": "Origins",
+      "default": []
+     },
+     "quality": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quality"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null until `djpipe quality` ran"
+     },
+     "mik": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Mik"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null until `djpipe mik import` ran"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "track",
+       "acapella"
+      ],
+      "title": "Kind",
+      "description": "acapellas are kept apart",
+      "default": "track"
+     },
+     "preferred": {
+      "type": "boolean",
+      "title": "Preferred",
+      "description": "You chose this copy with 'Keep this one'",
+      "default": false
+     },
+     "versions": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Versions"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Only in /api/library responses"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "path",
+     "filename",
+     "added_at",
+     "updated_at"
+    ],
+    "title": "Track"
+   },
+   "TrackPatch": {
+    "properties": {
+     "artist": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artist"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "album": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Album"
+     },
+     "genre": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Genre"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 2100.0,
+        "minimum": 1900.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     },
+     "bpm": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMaximum": 300.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bpm"
+     },
+     "musical_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Musical Key"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 5.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating"
+     },
+     "color": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "pink",
+         "red",
+         "orange",
+         "yellow",
+         "green",
+         "aqua",
+         "blue",
+         "purple"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Color"
+     }
+    },
+    "type": "object",
+    "title": "TrackPatch",
+    "description": "Only the fields you send are changed; send null to clear one."
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "Versions": {
+    "properties": {
+     "song_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Song Id",
+      "description": "Same value = same song"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "description": "Canonical version key; '' = original / unlabelled"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label",
+      "description": "Version as written, e.g. 'Extended Mix'"
+     },
+     "duplicate_of": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duplicate Of",
+      "description": "Kept copy, when this is a lesser duplicate (hidden in All Tracks)"
+     },
+     "duplicates": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Duplicates",
+      "description": "Other copies of exactly this version",
+      "default": []
+     },
+     "variants": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Variants",
+      "description": "Kept copy of each other version of the song",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "label"
+    ],
+    "title": "Versions",
+    "description": "How this file relates to others of the same song (see library/versions.py)."
+   }
+  }
+ }
+}

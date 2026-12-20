@@ -1,0 +1,56 @@
+# djpipe configuration. Copy to ~/Music/DJ_Pipeline/djpipe.yaml (`djpipe init` does this)
+# Every key is optional; anything omitted falls back to the defaults shown here.
+
+root: ~/Music/DJ_Pipeline
+
+scan:
+  extensions: [.mp3, .wav, .aiff, .aif, .flac, .m4a]
+  # Skip files shorter than this (samples, stingers, voice notes)
+  min_duration_s: 60
+
+ingest:
+  # `djpipe ingest` gathers DJ tracks from these folders into 00_Legacy_Inbox (copy, never move).
+  # Sample-pack material is left alone automatically: files shorter than scan.min_duration_s,
+  # folders named Samples/Loops/One Shots/Kits/Stems/..., and BPM/key in the filename.
+  sources:
+    - ~/Downloads
+  exclude:                    # case-insensitive globs on the full path
+    - "*/Factory Packs/*"
+    - "*/User Library/*"
+    - "*/Ableton/Live Recordings/*"
+    - "*/.Trash/*"
+
+analysis:
+  workers: 4                  # parallel processes; 2019 i9 has 8 cores, keep headroom
+  sample_rate: 44100          # decode rate for spectral analysis (need >= 40 kHz to see 20 kHz)
+  window_s: 120               # analyse this many seconds from the middle of the track (speed)
+
+quality:
+  # Spectral ceiling: highest frequency still carrying real energy.
+  # 128 kbps MP3 ~ 16 kHz, 192 kbps ~ 19 kHz, true 320 kbps / lossless ~ 20 kHz+
+  # A 16 kHz encoder wall measures at ~16.0-16.6 kHz with the 60 dB rule, hence 17000.
+  min_spectral_ceiling_hz: 17000
+  warn_spectral_ceiling_hz: 19000
+  ceiling_drop_db: 60.0       # ceiling = last bin within this many dB of the 1-10 kHz reference level
+  clip_ratio_quarantine: 0.002  # fraction of samples in flat-topped clipped runs
+  # Tempo spread across 64-beat windows above this routes a copy to 02_Needs_Ableton.
+  # PRD asked for 0.05, but quantised tracks measure 0.01-0.1 BPM from tracker noise alone.
+  max_bpm_drift: 0.15
+  min_grid_coverage: 0.6      # below this the beat measurement is unreliable: warn only
+  bpm_window_beats: 64
+  min_lufs: -13.0             # quieter than this -> candidate for reference mastering
+
+dedupe:
+  duration_tolerance_s: 3.0
+  fingerprint_similarity: 0.85   # chromaprint bit similarity to call two files the same recording
+
+routing:
+  mode: copy                  # copy | move. copy never touches your source files.
+  auto_master: false          # requires `pip install djpipe[master]` and templates/reference_master.wav
+
+llm:
+  enabled: false              # use the local LLM to clean messy titles when tags are missing
+  host: http://localhost:11434
+  model: qwen2.5:7b
+  timeout_s: 120
+  temperature: 0.1
